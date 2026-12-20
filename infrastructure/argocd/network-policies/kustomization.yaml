@@ -3,3 +3,4 @@ kind: Kustomization
 
 resources:
   - argocd-server.yaml
+  - argocd-cm-resource-exclusions.yaml
