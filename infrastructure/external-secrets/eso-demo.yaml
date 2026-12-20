@@ -1,0 +1,26 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: eso-demo
+  namespace: external-secrets
+spec:
+  refreshInterval: 1m
+
+  secretStoreRef:
+    name: openbao
+    kind: SecretStore
+
+  target:
+    name: eso-demo
+    creationPolicy: Owner
+
+  data:
+    - secretKey: username
+      remoteRef:
+        key: eso-demo
+        property: username
+
+    - secretKey: password
+      remoteRef:
+        key: eso-demo
+        property: password
