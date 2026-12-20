@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: openbao-certificates
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    repoURL: https://github.com/EnocGuardado/argocd.git
+    targetRevision: main
+    path: infrastructure/openbao/certificates
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openbao
+
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true

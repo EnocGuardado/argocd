@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - nginx.yaml
   - local-path-provisioner.yaml
+  - openbao-certificates.yaml
