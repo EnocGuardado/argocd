@@ -4,11 +4,12 @@ metadata:
   name: grafana
   namespace: monitoring
 spec:
+  ingressClassName: traefik
   entryPoints:
     - websecure
   routes:
-    - match: Host(`grafana.192.168.0.201.sslip.io`)
-      kind: Rule
+    - kind: Rule
+      match: Host(`grafana.192.168.0.201.sslip.io`)
       services:
         - name: kube-prometheus-stack-grafana
           port: 80
