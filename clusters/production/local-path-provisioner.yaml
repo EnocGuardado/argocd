@@ -21,13 +21,13 @@ spec:
           volumeBindingMode: WaitForFirstConsumer
 
         nodePathMap:
-          - node: worker-01
+          - node: rke2-worker-01
             paths:
               - /var/lib/local-path-provisioner
-          - node: worker-02
+          - node: rke2-worker-02
             paths:
               - /var/lib/local-path-provisioner
-          - node: worker-03
+          - node: rke2-worker-03
             paths:
               - /var/lib/local-path-provisioner
           - node: hp-worker-01
