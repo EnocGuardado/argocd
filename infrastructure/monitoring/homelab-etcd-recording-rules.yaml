@@ -1,0 +1,41 @@
+
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: homelab-etcd-recording-rules
+  namespace: monitoring
+  labels:
+    app: kube-prometheus-stack
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: etcd-recording.rules
+      interval: 1m
+      rules:
+        - record: etcd:server_has_leader
+          expr: max by (instance) (etcd_server_has_leader)
+
+        - record: etcd:server_leader_changes:increase1h
+          expr: increase(etcd_server_leader_changes_seen_total[1h])
+
+        - record: etcd:mvcc_db_total_size_bytes
+          expr: etcd_mvcc_db_total_size_in_bytes
+
+        - record: etcd:disk_wal_fsync_duration_seconds:p50
+          expr: histogram_quantile(0.50, sum by (instance, le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[5m])))
+
+        - record: etcd:disk_wal_fsync_duration_seconds:p95
+          expr: histogram_quantile(0.95, sum by (instance, le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[5m])))
+
+        - record: etcd:disk_wal_fsync_duration_seconds:p99
+          expr: histogram_quantile(0.99, sum by (instance, le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[5m])))
+
+        - record: etcd:disk_backend_commit_duration_seconds:p50
+          expr: histogram_quantile(0.50, sum by (instance, le) (rate(etcd_disk_backend_commit_duration_seconds_bucket[5m])))
+
+        - record: etcd:disk_backend_commit_duration_seconds:p95
+          expr: histogram_quantile(0.95, sum by (instance, le) (rate(etcd_disk_backend_commit_duration_seconds_bucket[5m])))
+
+        - record: etcd:disk_backend_commit_duration_seconds:p99
+          expr: histogram_quantile(0.99, sum by (instance, le) (rate(etcd_disk_backend_commit_duration_seconds_bucket[5m])))
+
