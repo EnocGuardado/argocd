@@ -7,3 +7,4 @@ resources:
   - openbao-certificates.yaml
   - openbao.yaml
   - external-secrets.yaml
+  - external-secrets-token-rbac.yaml
