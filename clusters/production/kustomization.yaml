@@ -5,3 +5,4 @@ resources:
   - nginx.yaml
   - local-path-provisioner.yaml
   - openbao-certificates.yaml
+  - openbao.yaml
