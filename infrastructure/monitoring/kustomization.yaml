@@ -5,3 +5,5 @@ resources:
   - grafana-secret.yaml
   - certificates.yaml
   - ingressroute.yaml
+  - homelab-kube-apiserver-availability.yaml
+  - homelab-kube-apiserver-burnrate.yaml

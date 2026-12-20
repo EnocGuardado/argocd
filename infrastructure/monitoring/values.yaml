@@ -5,6 +5,10 @@ crds:
 
 defaultRules:
   create: true
+  rules:
+    kubeApiserverAvailability: false
+    kubeApiserverBurnrate: false
+    kubeApiserverSlos: true
 
 grafana:
   enabled: true
