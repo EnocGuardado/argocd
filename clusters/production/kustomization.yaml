@@ -6,3 +6,4 @@ resources:
   - local-path-provisioner.yaml
   - openbao-certificates.yaml
   - openbao.yaml
+  - external-secrets.yaml

@@ -1,0 +1,14 @@
+installCRDs: true
+
+crds:
+  annotations:
+    helm.sh/resource-policy: keep
+
+serviceAccount:
+  create: true
+  automount: true
+  name: external-secrets
+
+rbac:
+  create: true
+  serviceAccountTokenCreate: false
