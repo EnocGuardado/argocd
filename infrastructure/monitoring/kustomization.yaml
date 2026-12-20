@@ -7,3 +7,4 @@ resources:
   - ingressroute.yaml
   - homelab-kube-apiserver-availability.yaml
   - homelab-kube-apiserver-burnrate.yaml
+  - etcd-monitoring.yaml
