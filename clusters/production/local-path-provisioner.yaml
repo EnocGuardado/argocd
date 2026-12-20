@@ -1,0 +1,49 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: local-path-provisioner
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rancher/local-path-provisioner.git
+    targetRevision: v0.0.39
+    path: deploy/chart/local-path-provisioner
+    helm:
+      releaseName: local-path-provisioner
+      values: |
+        storageClass:
+          create: true
+          name: local-path
+          defaultClass: false
+          defaultVolumeType: hostPath
+          reclaimPolicy: Retain
+          volumeBindingMode: WaitForFirstConsumer
+
+        nodePathMap:
+          - node: worker-01
+            paths:
+              - /var/lib/local-path-provisioner
+          - node: worker-02
+            paths:
+              - /var/lib/local-path-provisioner
+          - node: worker-03
+            paths:
+              - /var/lib/local-path-provisioner
+          - node: hp-worker-01
+            paths:
+              - /var/lib/local-path-provisioner
+          - node: hp-worker-02
+            paths:
+              - /var/lib/local-path-provisioner
+          - node: hp-worker-03
+            paths:
+              - /var/lib/local-path-provisioner
+          - node: DEFAULT_PATH_FOR_NON_LISTED_NODES
+            paths: []
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: local-path-storage
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
