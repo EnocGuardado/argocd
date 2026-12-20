@@ -9,3 +9,4 @@ resources:
   - external-secrets-token-rbac.yaml
   - openbao-secret-store.yaml
   - argocd-network-policies.yaml
+  - security-network-policies.yaml
