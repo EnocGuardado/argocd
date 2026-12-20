@@ -1,4 +1,3 @@
-
 crds:
   enabled: true
   upgradeJob:
@@ -105,6 +104,11 @@ prometheus:
         cpu: 2
         memory: 4Gi
 
+kubeProxy:
+  service:
+    selector:
+      component: kube-proxy
+
 kubeControllerManager:
   enabled: false
 
@@ -113,4 +117,3 @@ kubeScheduler:
 
 kubeEtcd:
   enabled: false
-
