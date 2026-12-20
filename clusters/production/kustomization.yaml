@@ -10,3 +10,4 @@ resources:
   - openbao-secret-store.yaml
   - argocd-network-policies.yaml
   - security-network-policies.yaml
+  - monitoring.yaml
