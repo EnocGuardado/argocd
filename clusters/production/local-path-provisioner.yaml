@@ -41,9 +41,15 @@ spec:
               - /var/lib/local-path-provisioner
           - node: DEFAULT_PATH_FOR_NON_LISTED_NODES
             paths: []
+
+        health:
+          readinessProbe:
+            timeoutSeconds: 3
+
   destination:
     server: https://kubernetes.default.svc
     namespace: local-path-storage
+
   syncPolicy:
     syncOptions:
       - CreateNamespace=true
