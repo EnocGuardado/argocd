@@ -1,3 +1,4 @@
+
 crds:
   enabled: true
   upgradeJob:
@@ -84,6 +85,7 @@ prometheus:
   prometheusSpec:
     replicas: 1
     retention: 7d
+    serviceDiscoveryRole: EndpointSlice
     nodeSelector:
       kubernetes.io/hostname: hp-worker-01
     storageSpec:
@@ -111,3 +113,4 @@ kubeScheduler:
 
 kubeEtcd:
   enabled: false
+
