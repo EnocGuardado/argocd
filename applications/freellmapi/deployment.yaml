@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: freellmapi
+  namespace: freellmapi
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: freellmapi
+  template:
+    metadata:
+      labels:
+        app: freellmapi
+    spec:
+      containers:
+        - name: freellmapi
+          image: ghcr.io/tashfeenahmed/freellmapi:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3001
+              protocol: TCP
+          env:
+            - name: PORT
+              value: "3001"
+            - name: ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: freellmapi-config
+                  key: encryption_key
+            - name: FREEAPI_CONFIG_PATH
+              value: /etc/freellmapi/freellmapi.config.json
+          volumeMounts:
+            - name: data
+              mountPath: /app/server/data
+            - name: config
+              mountPath: /etc/freellmapi
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: freellmapi-data
+        - name: config
+          secret:
+            secretName: freellmapi-config
+            items:
+              - key: config_json
+                path: freellmapi.config.json

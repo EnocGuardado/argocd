@@ -11,3 +11,4 @@ resources:
   - argocd-network-policies.yaml
   - security-network-policies.yaml
   - monitoring.yaml
+  - freellmapi.yaml
