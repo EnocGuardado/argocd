@@ -1,0 +1,59 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: freellmapi-selfsigned
+  namespace: freellmapi
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: freellmapi-root-ca
+  namespace: freellmapi
+spec:
+  isCA: true
+  commonName: FreeLLMAPI Internal Root CA
+  secretName: freellmapi-root-ca
+  duration: 87600h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Never
+  issuerRef:
+    name: freellmapi-selfsigned
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: freellmapi-ca-issuer
+  namespace: freellmapi
+spec:
+  ca:
+    secretName: freellmapi-root-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: freellmapi-server
+  namespace: freellmapi
+spec:
+  secretName: freellmapi-tls
+  duration: 2160h
+  renewBefore: 360h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  dnsNames:
+    - freellmapi.192.168.0.201.sslip.io
+  usages:
+    - digital signature
+    - key encipherment
+    - server auth
+  issuerRef:
+    name: freellmapi-ca-issuer
+    kind: Issuer
+    group: cert-manager.io
