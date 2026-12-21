@@ -105,9 +105,7 @@ prometheus:
         memory: 4Gi
 
 kubeProxy:
-  service:
-    selector:
-      component: kube-proxy
+  enabled: false
 
 kubeControllerManager:
   enabled: false
