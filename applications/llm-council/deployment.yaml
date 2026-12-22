@@ -14,12 +14,21 @@ spec:
         app: llm-council
     spec:
       securityContext:
+        runAsUser: 999
+        runAsGroup: 999
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: llm-counsel
           image: ghcr.io/jacob-bd/the-ai-counsel:latest
           imagePullPolicy: Always
+          command:
+            - /app/.venv/bin/uvicorn
+            - backend.main:app
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8001"
           ports:
             - name: http
               containerPort: 8001
