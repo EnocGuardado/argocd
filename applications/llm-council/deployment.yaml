@@ -45,9 +45,6 @@ spec:
             periodSeconds: 20
           securityContext:
             allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
           volumeMounts:
             - name: data
               mountPath: /app/data
