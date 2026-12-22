@@ -1,0 +1,16 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: llm-council
+  namespace: llm-council
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`council.192.168.0.201.sslip.io`)
+      kind: Rule
+      services:
+        - name: llm-council
+          port: 8001
+  tls:
+    secretName: llm-council-tls

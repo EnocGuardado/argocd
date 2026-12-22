@@ -1,0 +1,59 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: llm-council-selfsigned
+  namespace: llm-council
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: llm-council-root-ca
+  namespace: llm-council
+spec:
+  isCA: true
+  commonName: AI Counsel Internal Root CA
+  secretName: llm-council-root-ca
+  duration: 87600h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Never
+  issuerRef:
+    name: llm-council-selfsigned
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: llm-council-ca-issuer
+  namespace: llm-council
+spec:
+  ca:
+    secretName: llm-council-root-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: llm-council-server
+  namespace: llm-council
+spec:
+  secretName: llm-council-tls
+  duration: 2160h
+  renewBefore: 360h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  dnsNames:
+    - council.192.168.0.201.sslip.io
+  usages:
+    - digital signature
+    - key encipherment
+    - server auth
+  issuerRef:
+    name: llm-council-ca-issuer
+    kind: Issuer
+    group: cert-manager.io

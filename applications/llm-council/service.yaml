@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: llm-council
+  namespace: llm-council
+spec:
+  type: ClusterIP
+  selector:
+    app: llm-council
+  ports:
+    - name: http
+      port: 8001
+      targetPort: http
+      protocol: TCP

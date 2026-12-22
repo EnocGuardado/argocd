@@ -12,3 +12,4 @@ resources:
   - security-network-policies.yaml
   - monitoring.yaml
   - freellmapi.yaml
+  - llm-council.yaml
