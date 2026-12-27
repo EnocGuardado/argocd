@@ -21,8 +21,11 @@
    - ✅ argocd PR 13: image tag update that deploys PR 12
    - ✅ mathprep PR 4: first web page, by the agent
    - ✅ mathprep PR 5: container image, by Claude; the user added the `image` workflow
-   - 🔄 argocd: deploy mathprep at https://math.192.168.0.201.sslip.io
-   - Next, by the agent: saved progress (needs a volume), then the AI tutor (needs a FreeLLMAPI key)
+   - ✅ argocd PR 14: deployed at https://math.192.168.0.201.sslip.io
+   - 🔄 mathprep PR 6: saved progress, by the agent; deploying it needs a volume and `MATHPREP_DB`
+   - 🔄 argocd: raise `math-coder` from 40 to 100 rounds per message, then update the image tag
+   - Next, by the agent: inequalities and a unit menu. Later: the AI tutor (needs a FreeLLMAPI key)
+   - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
 3. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
    - No node advertises a GPU to Kubernetes. Fine-tuning needs one, in the homelab or rented.
 
@@ -32,6 +35,7 @@
 - DevUI needs `DEVUI_AUTH_TOKEN` when it listens beyond localhost, and is a sample app: LAN only.
 - The first publish of a new GHCR package can fail with `denied` after pushing the layers; re-run the job.
 - After every `homelab-agents` sync, reload DevUI: agent IDs change, and the old one gives "Entity not found".
+- When the agent stops halfway, look for "Maximum iterations reached" in its log; "continue" starts a new count.
 - A GitHub release may not be on PyPI; pip in the test workflow is the real check of a version.
 - A new GHCR package may be private; the cluster then cannot pull it without a pull secret.
 - Argo CD metrics are not scraped, so the watcher cannot see Application sync state.
