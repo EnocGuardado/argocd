@@ -308,7 +308,7 @@ FreeLLMAPI provides a unified inference API and provider management interface.
 | Namespace | `freellmapi` |
 | Service port | 3001 |
 | Persistent storage | 5 GiB local-path PVC |
-| Container image | `ghcr.io/tashfeenahmed/freellmapi:latest` |
+| Container image | `ghcr.io/tashfeenahmed/freellmapi`, pinned by digest |
 | External endpoint | https://freellmapi.192.168.0.201.sslip.io |
 
 The provider dashboard has reported eight healthy providers:
@@ -335,7 +335,7 @@ AI Counsel provides multi-model deliberation using FreeLLMAPI as its inference b
 | Component | Configuration |
 |---|---|
 | Namespace | `llm-council` |
-| Container image | `ghcr.io/jacob-bd/the-ai-counsel:latest` |
+| Container image | `ghcr.io/jacob-bd/the-ai-counsel`, pinned by digest |
 | Service port | 8001 |
 | External endpoint | https://council.192.168.0.201.sslip.io |
 | Health endpoint | `/api/health` |
