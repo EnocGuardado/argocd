@@ -6,6 +6,7 @@ resources:
   - openbao-certificates.yaml
   - openbao.yaml
   - openbao-restore.yaml
+  - openbao-restore-network-policy.yaml
   - external-secrets.yaml
   - external-secrets-token-rbac.yaml
   - openbao-secret-store.yaml
