@@ -13,6 +13,13 @@ class MetricsTableTest(unittest.TestCase):
         self.assertEqual(41, len(lines))
         self.assertIn("5 more", lines[-1])
 
+    def test_explains_empty_and_failed_queries(self):
+        def broken(promql):
+            raise ValueError("HTTP Error 400: Bad Request")
+
+        self.assertIn("No data", metrics_table(lambda promql: [], "nope"))
+        self.assertIn("Query failed: HTTP Error 400", metrics_table(broken, "up{"))
+
 
 if __name__ == "__main__":
     unittest.main()
