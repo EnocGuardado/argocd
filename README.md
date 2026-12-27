@@ -400,6 +400,9 @@ The repository is organized into bootstrap configuration, production Application
 │       └── certificates/
 │           ├── certificates.yaml
 │           └── kustomization.yaml
+├── agents/
+│   ├── homelab_agents/
+│   └── tests/
 └── applications/
     ├── freellmapi/
     └── llm-council/
@@ -575,7 +578,8 @@ The project is intended to provide a zero-cost or near-zero-cost, open-source pl
 
 ### Phase 5 — Automation and Agents
 
-- Explore AutoGen and MCP workflows.
+- Run agents with Microsoft Agent Framework; see [agents/README.md](agents/README.md).
+- Explore MCP workflows.
 - Integrate GitHub and filesystem tools.
 - Implement GitHub Actions security gates.
 - Add automated manifest and configuration validation.
