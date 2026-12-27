@@ -58,6 +58,13 @@ CHECKS = [
         "node_memory_MemAvailable_bytes",
         lambda labels, value: f"{labels['nodename']} ({value:.0f}%)",
     ),
+    Check(
+        "Firing alerts",
+        'count by (alertname, severity) (ALERTS{alertstate="firing",alertname!~"Watchdog|InfoInhibitor"})',
+        # Watchdog always fires, so its absence means alerting itself is broken.
+        'ALERTS{alertname="Watchdog",alertstate="firing"}',
+        lambda labels, _: f"{labels['alertname']} ({labels.get('severity', 'none')})",
+    ),
 ]
 
 

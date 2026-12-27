@@ -63,6 +63,12 @@ class HealthReportTest(unittest.TestCase):
 
         self.assertIn("PROBLEM Memory over 85% used: rke2-cp-02 (88%)", report)
 
+    def test_names_firing_alerts(self):
+        labels = {"alertname": "EtcdSlowBackendCommit", "severity": "warning"}
+        report = health_report(cluster({"ALERTS": [(labels, 1.0)]}))
+
+        self.assertIn("PROBLEM Firing alerts: EtcdSlowBackendCommit (warning)", report)
+
 
 if __name__ == "__main__":
     unittest.main()
