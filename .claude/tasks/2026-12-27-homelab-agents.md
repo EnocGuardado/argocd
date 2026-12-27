@@ -16,6 +16,7 @@
 
 ## Gotchas
 - The Claude token cannot push `.github/workflows`; the user adds workflow files.
+- GitHub only runs workflows from `.github/workflows`.
 - DevUI needs `DEVUI_AUTH_TOKEN` when it listens beyond localhost, and is a sample app: LAN only.
 - A new GHCR package may be private; the cluster then cannot pull it without a pull secret.
 - Argo CD metrics are not scraped, so the watcher cannot see Application sync state.
