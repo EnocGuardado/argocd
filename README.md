@@ -289,6 +289,8 @@ etcd alerts for lost members, missing or changing leaders, and slow disk writes 
 | Argo CD | https://argocd.192.168.0.201.sslip.io |
 | Rancher | https://rancher.192.168.0.201.sslip.io |
 
+The read-only Claude agent (`claude-agent/claude-readonly`) can query Prometheus through the Kubernetes API server proxy. Access is limited to GET requests to the Prometheus Service by `infrastructure/monitoring/claude-prometheus-reader-rbac.yaml`.
+
 Additional monitoring work includes dashboard refinement, actionable alerts, storage-pressure monitoring, and recovery validation.
 
 ---

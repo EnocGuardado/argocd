@@ -10,3 +10,4 @@ resources:
   - etcd-monitoring.yaml
   - homelab-etcd-recording-rules.yaml
   - homelab-etcd-alerts.yaml
+  - claude-prometheus-reader-rbac.yaml
