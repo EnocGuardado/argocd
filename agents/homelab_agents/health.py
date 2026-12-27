@@ -23,6 +23,12 @@ CHECKS = [
         "kube_node_status_condition",
         lambda labels, _: labels["node"],
     ),
+    Check(
+        "Pods pending or failed",
+        'kube_pod_status_phase{phase=~"Pending|Failed|Unknown"} == 1',
+        "kube_pod_status_phase",
+        lambda labels, _: f"{labels['namespace']}/{labels['pod']} ({labels['phase']})",
+    ),
 ]
 
 

@@ -35,6 +35,12 @@ class HealthReportTest(unittest.TestCase):
         self.assertIn("UNKNOWN Nodes not ready: connection refused", report)
         self.assertNotIn("OK ", report)
 
+    def test_names_pods_that_are_not_running(self):
+        labels = {"namespace": "freellmapi", "pod": "freellmapi-0", "phase": "Pending"}
+        report = health_report(cluster({"kube_pod_status_phase": [(labels, 1.0)]}))
+
+        self.assertIn("PROBLEM Pods pending or failed: freellmapi/freellmapi-0 (Pending)", report)
+
 
 if __name__ == "__main__":
     unittest.main()
