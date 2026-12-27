@@ -1,56 +1,82 @@
-# RKE2 Kubernetes GitOps
+# RKE2 Kubernetes GitOps Homelab
 
 This repository is the source of truth for Kubernetes infrastructure and application configuration managed through Argo CD.
 
-The cluster runs RKE2 on a combination of Proxmox virtual machines and HP EliteDesk bare-metal systems. Infrastructure and workloads are managed declaratively using GitOps.
+The homelab runs a unified nine-node RKE2 Kubernetes cluster consisting of Proxmox virtual machines and HP EliteDesk bare-metal workers. Infrastructure and applications are managed declaratively using GitOps.
 
 **Repository:** https://github.com/EnocGuardado/argocd
+
 **Primary branch:** `main`
+
 **GitOps root:** `clusters/production`
+
+**Documentation status:** December 27, 2026
 
 ---
 
 ## 1. Cluster Overview
 
-### Hardware and Kubernetes
+### Platform
 
 | Component | Configuration |
 |---|---|
-| Virtualization | Proxmox VE |
+| Virtualization | Proxmox VE 7.0.14 |
+| Proxmox host | `pve` — 192.168.0.34 |
 | Kubernetes distribution | RKE2 v1.37.3+rke2r1 |
-| Operating system | Ubuntu 26.04.1 LTS |
-| Control plane | 3 Proxmox VMs |
-| Virtual workers | 3 Proxmox VMs |
-| Bare-metal workers | 3 HP EliteDesk systems |
+| Operating system | Ubuntu Server 26.04.1 LTS |
+| Control-plane nodes | 3 Proxmox VMs |
+| Virtual worker nodes | 3 Proxmox VMs |
+| Physical worker nodes | 3 HP EliteDesk systems |
 | Total Kubernetes nodes | 9 |
-| GitOps | Argo CD v3.6.7 |
 | Container runtime | containerd |
-| Pod networking | RKE2 Canal |
-| API virtual IP | kube-vip |
+| Pod networking | Calico |
+| API virtual IP | 192.168.0.254 |
 | Load balancing | MetalLB |
 | Ingress | Traefik |
 | Certificates | cert-manager |
-| Persistent storage | Rancher Local Path Provisioner |
+| GitOps | Argo CD v3.6.7 |
 | Secrets management | OpenBao |
 | External secrets | External Secrets Operator |
+| Persistent storage | Rancher Local Path Provisioner |
 
-### Node Architecture
+### Kubernetes Nodes
 
-The cluster consists of:
+All nine nodes were verified as `Ready` on December 27, 2026.
 
-- Three control-plane nodes running as Proxmox VMs.
-- Three worker nodes running as Proxmox VMs.
-- Three additional worker nodes running on HP EliteDesk bare-metal systems.
+| Node | Role | Address | Platform |
+|---|---|---|---|
+| `rke2-cp-01` | Control plane, etcd | 192.168.0.169 | Proxmox VM |
+| `rke2-cp-02` | Control plane, etcd | 192.168.0.144 | Proxmox VM |
+| `rke2-cp-03` | Control plane, etcd | 192.168.0.8 | Proxmox VM |
+| `rke2-worker-01` | Worker | 192.168.0.103 | Proxmox VM |
+| `rke2-worker-02` | Worker | 192.168.0.33 | Proxmox VM |
+| `rke2-worker-03` | Worker | 192.168.0.107 | Proxmox VM |
+| `hp-worker-01` | Worker | 192.168.0.89 | HP EliteDesk |
+| `hp-worker-02` | Worker | 192.168.0.96 | HP EliteDesk |
+| `hp-worker-03` | Worker | 192.168.0.148 | HP EliteDesk |
 
-The HP systems are integrated into the same Kubernetes cluster. They do not operate as a separate staging environment.
+The three HP systems are physical workers in the same Kubernetes cluster, not a separate staging cluster.
+
+### Networking
+
+| Component | Configuration |
+|---|---|
+| Kubernetes API VIP | `192.168.0.254` |
+| MetalLB address pool | `192.168.0.200-192.168.0.210` |
+| Traefik external IP | `192.168.0.201` |
+| Pod CIDR | `10.42.0.0/16` |
+| CNI | Calico |
+| Internal application DNS | `*.192.168.0.201.sslip.io` |
+
+Application endpoints use sslip.io hostnames rather than requiring a local DNS server.
+
+IPv4 is the preferred network path. IPv6 is not relied upon for cluster access.
 
 ---
 
-## 2. Architecture
+## 2. GitOps Architecture
 
-### GitOps
-
-Argo CD manages Kubernetes resources using declarative manifests stored in this repository.
+Argo CD manages infrastructure and applications through declarative resources in this repository.
 
 The bootstrap Application is located at:
 
@@ -62,147 +88,261 @@ It references:
 - Branch: `main`
 - Path: `clusters/production`
 
-The `production-root` Application references the production Kustomization, which declares the child Applications.
+The `production-root` Application manages the production Kustomization, which declares the child Applications.
 
-The general deployment workflow is:
+### Deployment workflow
 
 1. Make configuration changes locally.
-2. Review and validate the changes.
-3. Commit and push changes to GitHub.
-4. Allow Argo CD to detect repository changes.
-5. Review Application synchronization and health.
-6. Synchronize Applications when deployment ordering requires it.
+2. Review the affected files and complete Git diff.
+3. Validate YAML and Kustomize output.
+4. Run `git diff --check`.
+5. Commit and push changes to `main`.
+6. Allow Argo CD to detect repository changes.
+7. Review Application synchronization and health.
+8. Synchronize Applications when deployment ordering requires it.
+9. Verify the resulting Kubernetes resources.
 
-Git is the source of truth for the declarative configuration.
+Git is the source of truth for declarative configuration. Production changes should be made through GitOps rather than unmanaged live patches.
 
-### Networking and Ingress
+### Networking and ingress
 
-The cluster uses the following networking components:
+The cluster uses:
 
-- **kube-vip:** Provides the Kubernetes API virtual IP.
-- **MetalLB:** Provides external IP addresses for Kubernetes services.
-- **Traefik:** Handles ingress routing.
-- **cert-manager:** Manages TLS certificates.
-- **Canal:** Provides pod networking through Flannel and Calico.
+- **kube-vip:** Kubernetes API virtual IP.
+- **MetalLB:** External service IP allocation.
+- **Traefik:** Ingress routing.
+- **cert-manager:** TLS certificate lifecycle management.
+- **Calico:** Kubernetes pod networking and network policy enforcement.
 
-These components are part of the cluster's existing infrastructure. Their GitOps integration is not yet complete in the production root Application.
+These components are part of the running infrastructure. Their configuration and application integration are maintained through the repository where applicable.
 
-### Persistent Storage
+---
 
-The cluster uses Rancher Local Path Provisioner.
+## 3. Persistent Storage
 
-Current configuration:
+The cluster uses Rancher Local Path Provisioner for node-local persistent volumes.
 
-| Setting | Value |
+| Setting | Configuration |
 |---|---|
-| Release version | v0.0.39 |
 | Storage class | `local-path` |
 | Default storage class | No |
-| Volume type | `hostPath` |
+| Volume type | Node-local filesystem path |
 | Reclaim policy | `Retain` |
 | Binding mode | `WaitForFirstConsumer` |
 | Provisioner directory | `/var/lib/local-path-provisioner` |
 
-The provisioner configuration explicitly maps storage paths to the six worker nodes:
+The provisioner is configured for the worker nodes.
 
-- `rke2-worker-01`
-- `rke2-worker-02`
-- `rke2-worker-03`
-- `hp-worker-01`
-- `hp-worker-02`
-- `hp-worker-03`
+Local-path storage is not shared or replicated across nodes. A volume remains tied to the node on which it was provisioned.
 
-The default mapping for non-listed nodes has an empty path list.
+Operational considerations:
 
-Local-path volumes reside on individual nodes. They do not provide shared or replicated storage. Workloads using these volumes must account for node-local data placement and recovery.
+- A workload using a local-path PVC cannot simply move to another node and retain access to the same data.
+- Node failure can make associated data unavailable.
+- Moving a stateful workload requires an explicit data migration or backup-and-restore procedure.
+- PVC and PV deletion must be handled carefully, particularly with `Retain` reclaim policies.
+
+The Proxmox host uses local Btrfs RAID0 storage. RAID0 provides no disk redundancy and must not be treated as a backup.
 
 ---
 
-## 3. Secrets Management
+## 4. Secrets Management
 
 ### OpenBao
 
-OpenBao provides centralized secrets management using its KV v2 secrets engine and integrated Raft storage.
-
-Current deployment configuration:
+OpenBao provides centralized secrets management using KV v2 and integrated Raft storage.
 
 | Component | Configuration |
 |---|---|
-| OpenBao version | 2.7.3 |
 | Helm chart | 0.30.8 |
+| OpenBao server | 2.7.3 |
+| Namespace | `openbao` |
+| Deployment | Single-replica integrated Raft |
+| Production node | `rke2-worker-01` |
 | Storage backend | Integrated Raft |
-| Replicas | 1 |
 | Persistent volume | 10 GiB |
 | Storage class | `local-path` |
 | TLS | Enabled |
 | UI | Enabled |
 | Injector | Disabled |
 | CSI provider | Disabled |
+| Seal mechanism | Shamir |
 
-**Important:** OpenBao currently runs as a single replica. Although the Helm configuration enables HA mode, a single replica does not provide high availability.
+OpenBao uses integrated Raft storage for persistent secrets data.
 
-Raft provides integrated storage, but it does not replace a separate backup and recovery strategy.
+The single-replica configuration does not provide high availability. A single Raft member has no redundant peer to take over if the node or storage becomes unavailable.
 
-Production-readiness work remains necessary, including:
+The production OpenBao endpoint is internal to the Kubernetes cluster:
 
-- A repeatable unseal procedure.
-- Initialization and recovery documentation.
-- Raft snapshot backups.
-- Recovery testing.
-- Application-specific policies and authentication roles.
+`https://openbao-0.openbao-internal.openbao.svc.cluster.local:8200`
+
+TLS certificates are managed through cert-manager using the OpenBao internal CA.
+
+### Unsealing and recovery
+
+OpenBao uses Shamir seal configuration with five shares and a threshold of three.
+
+Initialization material and unseal shares are stored outside Git in a protected local file:
+
+`~/secure/openbao/openbao-init.json`
+
+This file must remain private and must never be committed, uploaded, or printed.
+
+Operational recovery procedures cover:
+
+- Checking initialization and seal status.
+- Unsealing an existing instance.
+- Raft snapshot creation.
+- Snapshot restoration.
+- Recovery verification.
+- Backup retention and restore testing.
+
+Never run `bao operator init` against an existing initialized production instance.
+
+Raft snapshots should be stored independently of the OpenBao PVC and periodically tested through restoration.
 
 ### External Secrets Operator
 
-External Secrets Operator (ESO) integrates Kubernetes workloads with OpenBao.
-
-Current deployment configuration:
+External Secrets Operator integrates Kubernetes workloads with OpenBao.
 
 | Component | Configuration |
 |---|---|
 | Helm chart | 2.15.0 |
 | Namespace | `external-secrets` |
 | Service account | `external-secrets` |
-| CRDs | Installed through Helm |
-| OpenBao authentication | Kubernetes authentication |
+| Authentication | Kubernetes authentication |
 | SecretStore | `openbao` |
+| ClusterSecretStore | `freellmapi-openbao` |
 
-The integration uses:
+ESO obtains short-lived Kubernetes service account tokens through the TokenRequest API.
 
-- Kubernetes authentication between ESO and OpenBao.
-- A dedicated OpenBao authentication role.
-- The `eso-read` policy for read-only access to `secret/data/*` and `secret/metadata/*`.
-- A ConfigMap containing the OpenBao CA certificate for TLS verification.
-- A namespaced SecretStore named `openbao`.
-- Short-lived Kubernetes service account tokens obtained through token requests.
+The OpenBao integration uses dedicated policies and authentication roles.
 
-No static OpenBao root token is stored in Kubernetes for this integration.
+The FreeLLMAPI integration uses the `freellmapi-read` policy.
 
-The SecretStore is managed through its own Argo CD Application and synchronized after ESO and its CRDs are available.
+TLS verification is enabled using the OpenBao CA certificate.
 
-### ESO Integration Test
+No static OpenBao root token is stored in Kubernetes for normal ESO authentication.
 
-A demonstration ExternalSecret is maintained at:
+### ExternalSecret workloads
 
-`infrastructure/external-secrets/eso-demo.yaml`
+The FreeLLMAPI integration uses:
 
-The integration test verifies that:
+- ClusterSecretStore: `freellmapi-openbao`
+- ExternalSecret: `freellmapi-config`
+- OpenBao KV path: `freellmapi/config`
 
-1. ESO can authenticate to OpenBao.
-2. The SecretStore can communicate with OpenBao over TLS.
-3. ESO can retrieve an authorized secret.
-4. ESO can synchronize the value into a Kubernetes Secret.
+The ExternalSecret delivers the application configuration and encryption key into the FreeLLMAPI namespace.
 
-The integration test has been verified successfully. The SecretStore reports `Valid` and `Ready`, and the demonstration ExternalSecret reports `SecretSynced` and `Ready`.
+The ESO demonstration integration has also been used to verify authentication, TLS communication, secret retrieval, and Kubernetes Secret synchronization.
 
-The demonstration secret should be removed when the integration test is no longer required.
-
-Never display or commit actual secret values.
+Never print or commit actual secret values.
 
 ---
 
-## 4. Repository Structure
+## 5. Monitoring and Observability
 
-Current tracked repository structure:
+The monitoring stack is deployed through Argo CD.
+
+| Component | Configuration |
+|---|---|
+| Helm chart | kube-prometheus-stack 96.9.1 |
+| Namespace | `monitoring` |
+| Metrics collection | Prometheus |
+| Dashboards | Grafana |
+| Alerting | Alertmanager |
+| Node metrics | Node Exporter |
+| Kubernetes metrics | kube-state-metrics |
+
+The monitoring stack includes Prometheus, Grafana, Alertmanager, the Prometheus Operator, kube-state-metrics, and Node Exporter.
+
+Node Exporter provides infrastructure metrics across the Kubernetes nodes.
+
+Monitoring covers Kubernetes infrastructure metrics, node health, storage utilization, and application availability.
+
+### Access
+
+| Service | URL |
+|---|---|
+| Grafana | https://grafana.192.168.0.201.sslip.io |
+| Argo CD | https://argocd.192.168.0.201.sslip.io |
+| Rancher | https://rancher.192.168.0.201.sslip.io |
+
+Additional monitoring work includes dashboard refinement, actionable alerts, storage-pressure monitoring, and recovery validation.
+
+---
+
+## 6. AI Platform
+
+The homelab hosts an AI application stack built around FreeLLMAPI and AI Counsel.
+
+### FreeLLMAPI
+
+FreeLLMAPI provides a unified inference API and provider management interface.
+
+| Component | Configuration |
+|---|---|
+| Namespace | `freellmapi` |
+| Service port | 3001 |
+| Persistent storage | 5 GiB local-path PVC |
+| Container image | `ghcr.io/tashfeenahmed/freellmapi:latest` |
+| External endpoint | https://freellmapi.192.168.0.201.sslip.io |
+
+The provider dashboard has reported eight healthy providers:
+
+- Google AI Studio
+- Groq
+- NVIDIA NIM
+- Mistral
+- OpenRouter
+- Cohere
+- Cloudflare Workers AI
+- Zhipu AI
+
+FreeLLMAPI provides model discovery, provider routing, and inference access for AI workloads.
+
+Provider availability, rate limits, cooldowns, and inference timeouts are operational constraints, particularly for free-tier model endpoints.
+
+Provider credentials are stored in OpenBao and delivered through ESO.
+
+### AI Counsel
+
+AI Counsel provides multi-model deliberation using FreeLLMAPI as its inference backend.
+
+| Component | Configuration |
+|---|---|
+| Namespace | `llm-council` |
+| Container image | `ghcr.io/jacob-bd/the-ai-counsel:latest` |
+| Service port | 8001 |
+| External endpoint | https://council.192.168.0.201.sslip.io |
+| Health endpoint | `/api/health` |
+
+The configured model lineup is:
+
+| Role | Provider | Model |
+|---|---|---|
+| Chairman | Groq | `gpt-oss-120b` |
+| Member | Cloudflare Workers AI | `llama-3.3-70b-fp8-fast` |
+| Member | Cohere | `command-r7b` |
+| Member | OpenRouter | `nemotron-3-nano-30b-reasoning` |
+
+The application supports:
+
+- Chat Only
+- Chat + Ranking
+- Full Deliberation
+
+The lineup deliberately uses different providers to reduce dependence on a single provider during deliberation.
+
+Health endpoint:
+
+`https://council.192.168.0.201.sslip.io/api/health`
+
+---
+
+## 7. Repository Structure
+
+The repository is organized into bootstrap configuration, production Application definitions, infrastructure configuration, and application manifests.
 
 ```text
 .
@@ -211,136 +351,128 @@ Current tracked repository structure:
 │   └── root-application.yaml
 ├── clusters/
 │   └── production/
-│       ├── .gitkeep
 │       ├── kustomization.yaml
-│       ├── nginx.yaml
 │       ├── local-path-provisioner.yaml
 │       ├── openbao-certificates.yaml
 │       ├── openbao.yaml
+│       ├── openbao-restore.yaml
 │       ├── external-secrets.yaml
 │       ├── external-secrets-token-rbac.yaml
-│       └── openbao-secret-store.yaml
+│       ├── openbao-secret-store.yaml
+│       ├── argocd-network-policies.yaml
+│       ├── monitoring.yaml
+│       ├── freellmapi.yaml
+│       └── llm-council.yaml
 ├── infrastructure/
-│   ├── cert-manager/
-│   │   └── .gitkeep
-│   ├── metallb/
-│   │   └── .gitkeep
-│   ├── traefik/
-│   │   └── .gitkeep
-│   ├── openbao/
-│   │   ├── .gitkeep
-│   │   ├── values.yaml
-│   │   └── certificates/
-│   │       ├── certificates.yaml
-│   │       └── kustomization.yaml
-│   └── external-secrets/
-│       ├── .gitkeep
-│       ├── kustomization.yaml
-│       ├── secret-store.yaml
-│       ├── eso-demo.yaml
-│       └── values.yaml
+│   └── openbao/
+│       ├── values.yaml
+│       ├── restore-values.yaml
+│       └── certificates/
+│           ├── certificates.yaml
+│           └── kustomization.yaml
 └── applications/
-    ├── monitoring/
-    │   └── .gitkeep
-    └── nginx/
-        ├── .gitkeep
-        ├── deployment.yaml
-        ├── service.yaml
-        └── kustomization.yaml
+    ├── freellmapi/
+    └── llm-council/
 ```
 
-The cert-manager, MetalLB, and Traefik directories are reserved for future GitOps integration.
-
-The monitoring directory is reserved for the observability phase.
+The structure above highlights the primary GitOps entry points. Consult the repository itself for the complete current file inventory.
 
 ---
 
-## 5. Current Argo CD Applications
+## 8. Argo CD Applications
 
-The production root Kustomization declares six child Applications:
+The production root Kustomization declares the following child Applications:
 
 | Application | Purpose |
 |---|---|
-| `nginx` | Demonstration workload |
-| `local-path-provisioner` | Persistent storage |
+| `argocd-network-policies` | Argo CD network policy configuration |
+| `local-path-provisioner` | Node-local persistent storage |
 | `openbao-certificates` | OpenBao TLS certificates |
 | `openbao` | Secrets management |
 | `external-secrets` | External Secrets Operator |
-| `openbao-secret-store` | OpenBao integration and test |
+| `openbao-secret-store` | OpenBao/ESO integration |
+| `monitoring` | Prometheus and Grafana stack |
+| `freellmapi` | Inference API and provider management |
+| `llm-council` | Multi-model deliberation application |
 
-Together with `production-root`, there are currently seven Argo CD Applications.
+Together with `production-root`, this represents ten Argo CD Applications.
 
-### Verified State
-
-The following state has been verified:
-
-- All seven Applications are `Synced` and `Healthy`.
-- The OpenBao SecretStore reports `Valid` and `Ready`.
-- The ESO integration test reports `SecretSynced` and `Ready`.
+Application health should be checked directly rather than assumed from repository configuration.
 
 ---
 
-## 6. GitOps Workflow
+## 9. GitOps Workflow and Verification
 
-All infrastructure and application changes should follow this workflow:
+All infrastructure and application changes should follow the GitOps workflow.
 
-1. Make configuration changes locally.
-2. Review the affected files.
-3. Validate manifests and Kustomize builds where applicable.
-4. Run `git diff --check`.
-5. Review the complete Git diff.
-6. Commit changes with descriptive messages.
-7. Push changes to GitHub.
-8. Allow Argo CD to detect repository changes.
-9. Review Application synchronization and health.
-10. Manually synchronize Applications when deployment ordering requires it.
-
-### Useful Git Commands
+### Useful Git commands
 
 ```bash
 git status --short --branch
 git diff
 git diff --check
+git diff --cached --check
 git log -1 --oneline
 ```
 
-### Kubernetes Verification
+### Validate Kustomize
+
+```bash
+kubectl kustomize clusters/production
+```
+
+### Verify cluster nodes
 
 ```bash
 kubectl get nodes -o wide
+```
+
+### Verify Argo CD
+
+```bash
 kubectl get applications -n argocd
+```
+
+### Verify workloads
+
+```bash
 kubectl get pods -A
 ```
 
-### OpenBao and ESO Verification
+### Verify OpenBao and ESO
 
 ```bash
+kubectl get pods -n openbao -o wide
+kubectl get pvc -n openbao
 kubectl get secretstore -n external-secrets
+kubectl get clustersecretstore
 kubectl get externalsecrets -A
 ```
 
-Do not retrieve or print Kubernetes Secret data during routine verification.
+Routine verification must not retrieve or print Kubernetes Secret values, OpenBao tokens, initialization material, or unseal shares.
 
 ---
 
-## 7. Security Guidelines
+## 10. Security Guidelines
 
 - Never commit plaintext credentials, tokens, unseal shares, or private keys.
-- Never expose OpenBao initialization files or root tokens in terminal output.
+- Keep OpenBao initialization material outside Git.
+- Never expose root tokens or unseal shares in terminal output.
 - Prefer short-lived authentication tokens over static credentials.
 - Keep TLS verification enabled for internal service communication.
-- Review Git changes before synchronization.
-- Protect the `main` branch and require human review before production changes.
+- Use dedicated OpenBao policies and authentication roles.
+- Apply least-privilege RBAC to service accounts.
 - Use default-deny NetworkPolicies where appropriate.
-- Avoid granting unnecessary permissions to service accounts.
+- Review Git changes before synchronization.
+- Protect the `main` branch and require human review for production changes.
 - Store application credentials in OpenBao and distribute them through ESO.
-- Use least-privilege policies and dedicated authentication roles.
+- Preserve node-local persistent data until backups and recovery have been verified.
 
 ---
 
-## 8. Operational Logging
+## 11. Operational Logging
 
-Log storage is bounded to prevent uncontrolled log growth.
+Log storage is bounded to prevent uncontrolled growth.
 
 ### Proxmox
 
@@ -353,81 +485,74 @@ The Proxmox systemd journal is configured with:
 | Journal retention | 30 days |
 | Runtime journal maximum | 100 MiB |
 
-Configuration file:
+Configuration:
 
 `/etc/systemd/journald.conf.d/limits.conf`
 
 ### Kubernetes
 
-All nine kubelets currently report:
+The kubelet container log configuration uses:
 
 | Setting | Value |
 |---|---|
-| Container log maximum size | 10 MiB |
-| Container log maximum files | 5 |
+| Maximum container log size | 10 MiB |
+| Maximum rotated files | 5 |
 
-These settings provide bounded container log rotation without requiring custom kubelet configuration.
+These settings bound container log growth through rotation.
 
 ---
 
-## 9. Project Roadmap
+## 12. Project Roadmap
 
 The project is intended to provide a zero-cost or near-zero-cost, open-source platform for AI applications, agents, and SRE experimentation.
 
-### Phase 1 — Finish and Verify GitOps
+### Phase 1 — GitOps and Infrastructure
 
-- Push and verify all pending changes.
-- Synchronize the production root Application.
-- Verify child Application health.
-- Confirm OpenBao SecretStore and ESO integration.
-- Maintain accurate repository documentation.
+- Maintain the production root Application.
+- Keep infrastructure and application configuration declarative.
+- Validate all changes before committing.
+- Maintain accurate documentation.
+- Continue reviewing network policies and service-account permissions.
 
-### Phase 2 — Infrastructure Hardening
+### Phase 2 — OpenBao Recovery and Resilience
 
-- Establish default-deny NetworkPolicies.
-- Explicitly allow required DNS, Kubernetes, OpenBao, and ESO traffic.
-- Review service accounts and RBAC.
-- Review pod resource requests and limits.
-- Establish routine disk-usage monitoring across all nodes.
+- Maintain reliable OpenBao operation on `rke2-worker-01`.
+- Establish recurring Raft snapshots.
+- Test backup restoration and document recovery procedures.
+- Verify Shamir unsealing procedures.
+- Verify ESO SecretStore and ExternalSecret synchronization.
+- Evaluate a future multi-replica OpenBao deployment.
 
-### Phase 3 — OpenBao Production Readiness
+### Phase 3 — Monitoring and SRE
 
-- Establish a repeatable unseal procedure.
-- Document initialization and recovery procedures.
-- Implement Raft snapshot backups.
-- Test recovery procedures.
-- Create application-specific policies and authentication roles.
-- Remove the integration-test secret when finished.
+- Refine Grafana dashboards for all nine nodes.
+- Build a unified infrastructure overview.
+- Add actionable node, disk, storage, and workload alerts.
+- Monitor OpenBao, ESO, and application health.
+- Validate alert delivery and recovery procedures.
+- Continue controlling log growth and resource consumption.
 
-### Phase 4 — Monitoring and Observability
+### Phase 4 — AI Platform
 
-- Deploy Prometheus.
-- Deploy Grafana.
-- Deploy Alertmanager.
-- Deploy Node Exporter.
-- Build Kubernetes node, pod, storage, and application dashboards.
+- Maintain FreeLLMAPI provider health.
+- Improve provider failover and cooldown handling.
+- Monitor inference latency and failures.
+- Maintain OpenBao-backed provider credentials.
+- Improve AI Counsel deliberation reliability.
+- Evaluate additional AI workloads within available host resources.
 
-### Phase 5 — AI Platform Foundation
+### Phase 5 — Automation and Agents
 
-- Deploy FreeLLMAPI.
-- Configure provider failover.
-- Implement usage accounting and a SQLite ledger.
-- Store provider credentials in OpenBao.
-- Deliver credentials through ESO.
-- Deploy LLM Council Plus.
-
-### Phase 6 — AI Agents and Automation
-
-- Deploy AutoGen.
-- Configure MCP integrations.
+- Explore AutoGen and MCP workflows.
 - Integrate GitHub and filesystem tools.
 - Implement GitHub Actions security gates.
+- Add automated manifest and configuration validation.
 - Require human approval before production deployment.
-- Integrate security scanning and automated validation.
+- Integrate security scanning and automated checks.
 
 ---
 
-## 10. Project Principles
+## 13. Project Principles
 
 The project follows these principles:
 
@@ -436,16 +561,19 @@ The project follows these principles:
 - Declarative infrastructure management.
 - Git as the source of truth.
 - Argo CD for continuous reconciliation.
-- Helm for applications where appropriate.
+- Helm for upstream applications where appropriate.
+- Kustomize for custom Kubernetes resources.
 - OpenBao for centralized secrets management.
 - ESO for Kubernetes secret delivery.
 - Least-privilege security.
 - Human approval for production changes.
-- No unnecessary staging cluster for this homelab.
+- Explicit backup and recovery procedures for stateful workloads.
+- No unnecessary separate staging cluster for this homelab.
 
 ---
 
 **Repository:** https://github.com/EnocGuardado/argocd
-**Primary branch:** `main`
-**GitOps root:** `clusters/production`
 
+**Primary branch:** `main`
+
+**GitOps root:** `clusters/production`
