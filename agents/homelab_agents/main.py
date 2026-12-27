@@ -9,6 +9,8 @@ from agent_framework import Agent, tool
 from agent_framework.devui import serve
 from agent_framework.openai import OpenAIChatCompletionClient
 
+from .coder import build_coder
+from .github import Repository, http_api
 from .health import health_report
 from .metrics import metrics_table
 from .prometheus import Prometheus
@@ -49,11 +51,13 @@ def build_watcher(prometheus: Prometheus, client: OpenAIChatCompletionClient) ->
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
-    # Reads OPENAI_BASE_URL, OPENAI_API_KEY and OPENAI_CHAT_COMPLETION_MODEL.
-    client = OpenAIChatCompletionClient()
-    watcher = build_watcher(Prometheus(os.environ["PROMETHEUS_URL"]), client)
+    # The clients read OPENAI_BASE_URL and OPENAI_API_KEY; the first also reads OPENAI_CHAT_COMPLETION_MODEL.
+    agents = [build_watcher(Prometheus(os.environ["PROMETHEUS_URL"]), OpenAIChatCompletionClient())]
+    if token := os.environ.get("GITHUB_TOKEN"):
+        repository = Repository(os.environ["CODER_REPOSITORY"], http_api(token))
+        agents.append(build_coder(repository, OpenAIChatCompletionClient(model=os.environ["CODER_MODEL"])))
     # Binding beyond localhost makes DevUI require DEVUI_AUTH_TOKEN.
-    serve(entities=[watcher], host="0.0.0.0", port=8080, mode="user")
+    serve(entities=agents, host="0.0.0.0", port=8080, mode="user")
 
 
 if __name__ == "__main__":

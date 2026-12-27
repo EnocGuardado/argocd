@@ -1,0 +1,125 @@
+import base64
+import unittest
+
+from homelab_agents.github import GitHubError, Repository
+
+
+class FakeGitHub:
+    """Answers API calls from a table and records every call that changes something."""
+
+    def __init__(self, **files):
+        self.files = {"README.md": "hello\n", **files}
+        self.replies = {}
+        self.writes = []
+
+    def __call__(self, method, path, body=None):
+        path = path.removeprefix("/repos/me/app")
+        if method != "GET":
+            self.writes.append((method, path, body))
+            return {"html_url": "https://github.com/me/app/pull/7"}
+        if path in self.replies:
+            return self.replies[path]
+        if path.startswith("/git/ref/heads/"):
+            return {"object": {"sha": "abc123"}}
+        if path == "/git/trees/abc123?recursive=1":
+            return {"tree": [{"type": "tree", "path": "src"}, *({"type": "blob", "path": f} for f in self.files)]}
+        name = path.removeprefix("/contents/").split("?")[0]
+        if name in self.files:
+            return {"sha": "old", "content": base64.encodebytes(self.files[name].encode()).decode()}
+        raise GitHubError("404: Not Found", status=404)
+
+
+class ReadTest(unittest.TestCase):
+    def test_lists_and_reads_files(self):
+        repository = Repository("me/app", FakeGitHub())
+
+        self.assertEqual(["README.md"], repository.list_files("main"))
+        self.assertEqual("hello\n", repository.read_file("main", "README.md"))
+
+
+class WriteTest(unittest.TestCase):
+    def setUp(self):
+        self.github = FakeGitHub()
+        self.repository = Repository("me/app", self.github)
+
+    def test_creates_and_updates_files_on_its_own_branch(self):
+        self.repository.save_file("agent/web", "new.py", "x = 1\n", "feat: add x")
+        self.repository.save_file("agent/web", "README.md", "bye\n", "docs: update")
+
+        (_, new_path, created), (_, _, updated) = self.github.writes
+        self.assertEqual("/contents/new.py", new_path)
+        self.assertEqual("agent/web", created["branch"])
+        self.assertEqual(b"x = 1\n", base64.b64decode(created["content"]))
+        self.assertNotIn("sha", created)
+        self.assertEqual("old", updated["sha"])
+
+    def test_refuses_to_write_outside_its_own_branches(self):
+        for branch in ["main", "feat/other", "agent/", "agent/../main"]:
+            with self.subTest(branch), self.assertRaisesRegex(GitHubError, "agent/"):
+                self.repository.save_file(branch, "a.py", "", "msg")
+        self.assertEqual([], self.github.writes)
+
+    def test_refuses_to_change_workflows(self):
+        for path in [".github/workflows/ci.yaml", "/.github/x", "a/../.github/x"]:
+            with self.subTest(path), self.assertRaisesRegex(GitHubError, "not allowed"):
+                self.repository.save_file("agent/web", path, "", "msg")
+        self.assertEqual([], self.github.writes)
+
+    def test_replaces_text_that_occurs_once(self):
+        self.github.files["a.py"] = "x = 1\ny = 1\n"
+
+        self.repository.replace_text("agent/web", "a.py", "x = 1", "x = 2", "fix: x")
+
+        self.assertEqual(b"x = 2\ny = 1\n", base64.b64decode(self.github.writes[0][2]["content"]))
+
+    def test_refuses_an_ambiguous_or_missing_replacement(self):
+        self.github.files["a.py"] = "x = 1\ny = 1\n"
+        for old, count in [("= 1", 2), ("z", 0)]:
+            with self.subTest(old), self.assertRaisesRegex(GitHubError, f"found {count} times"):
+                self.repository.replace_text("agent/web", "a.py", old, "new", "msg")
+        self.assertEqual([], self.github.writes)
+
+    def test_starts_a_branch_from_main(self):
+        self.repository.start_branch("agent/web")
+
+        self.assertEqual(
+            [("POST", "/git/refs", {"ref": "refs/heads/agent/web", "sha": "abc123"})], self.github.writes
+        )
+        with self.assertRaises(GitHubError):
+            self.repository.start_branch("main")
+
+    def test_opens_a_draft_pull_request_against_main(self):
+        url = self.repository.open_pull_request("agent/web", "feat: web page", "Adds a page.")
+
+        self.assertEqual("https://github.com/me/app/pull/7", url)
+        _, path, body = self.github.writes[0]
+        self.assertEqual("/pulls", path)
+        self.assertEqual((True, "main", "agent/web"), (body["draft"], body["base"], body["head"]))
+
+
+class ResultsTest(unittest.TestCase):
+    def results(self, *runs, jobs=(), log=""):
+        github = FakeGitHub()
+        github.replies["/actions/runs?head_sha=abc123"] = {"workflow_runs": list(runs)}
+        github.replies["/actions/runs/5/jobs"] = {"jobs": list(jobs)}
+        github.replies["/actions/jobs/9/logs"] = log
+        return Repository("me/app", github).test_results("agent/web")
+
+    def test_says_when_tests_passed_or_are_not_finished(self):
+        self.assertIn("PASSED", self.results({"id": 5, "status": "completed", "conclusion": "success"}))
+        self.assertIn("RUNNING", self.results({"id": 5, "status": "in_progress", "conclusion": None}))
+        self.assertIn("NO RESULTS", self.results())
+
+    def test_shows_the_end_of_the_log_of_a_failed_job(self):
+        run = {"id": 5, "status": "completed", "conclusion": "failure"}
+        job = {"id": 9, "name": "test", "conclusion": "failure"}
+
+        report = self.results(run, jobs=[job], log="start\n" + "noise\n" * 5000 + "AssertionError: 4 != 5\n")
+
+        self.assertIn("FAILED", report)
+        self.assertIn("AssertionError: 4 != 5", report)
+        self.assertNotIn("start", report)
+
+
+if __name__ == "__main__":
+    unittest.main()
