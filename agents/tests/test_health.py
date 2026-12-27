@@ -47,6 +47,11 @@ class HealthReportTest(unittest.TestCase):
 
         self.assertIn("PROBLEM Pod restarts in 24h: monitoring/kube-state-metrics (2)", report)
 
+    def test_names_nodes_rebooted_in_the_last_day(self):
+        report = health_report(cluster({"node_boot_time_seconds": [({"nodename": "hp-worker-03"}, 7200.0)]}))
+
+        self.assertIn("PROBLEM Node reboots in 24h: hp-worker-03 (2.0h ago)", report)
+
 
 if __name__ == "__main__":
     unittest.main()

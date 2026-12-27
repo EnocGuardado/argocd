@@ -16,6 +16,9 @@ class Check:
     describe: Callable[[dict[str, str], float], str]
 
 
+# node-exporter labels samples by IP address; this adds the node name.
+WITH_NODENAME = "* on (instance) group_left (nodename) node_uname_info"
+
 CHECKS = [
     Check(
         "Nodes not ready",
@@ -34,6 +37,12 @@ CHECKS = [
         "sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[24h])) >= 1",
         "kube_pod_container_status_restarts_total",
         lambda labels, value: f"{labels['namespace']}/{labels['pod']} ({value:.0f})",
+    ),
+    Check(
+        "Node reboots in 24h",
+        f"((time() - node_boot_time_seconds) < 86400) {WITH_NODENAME}",
+        "node_boot_time_seconds",
+        lambda labels, value: f"{labels['nodename']} ({value / 3600:.1f}h ago)",
     ),
 ]
 
