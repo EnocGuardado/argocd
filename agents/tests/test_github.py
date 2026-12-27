@@ -37,5 +37,34 @@ class ReadTest(unittest.TestCase):
         self.assertEqual("hello\n", repository.read_file("main", "README.md"))
 
 
+class WriteTest(unittest.TestCase):
+    def setUp(self):
+        self.github = FakeGitHub()
+        self.repository = Repository("me/app", self.github)
+
+    def test_creates_and_updates_files_on_its_own_branch(self):
+        self.repository.save_file("agent/web", "new.py", "x = 1\n", "feat: add x")
+        self.repository.save_file("agent/web", "README.md", "bye\n", "docs: update")
+
+        (_, new_path, created), (_, _, updated) = self.github.writes
+        self.assertEqual("/contents/new.py", new_path)
+        self.assertEqual("agent/web", created["branch"])
+        self.assertEqual(b"x = 1\n", base64.b64decode(created["content"]))
+        self.assertNotIn("sha", created)
+        self.assertEqual("old", updated["sha"])
+
+    def test_refuses_to_write_outside_its_own_branches(self):
+        for branch in ["main", "feat/other", "agent/", "agent/../main"]:
+            with self.subTest(branch), self.assertRaisesRegex(GitHubError, "agent/"):
+                self.repository.save_file(branch, "a.py", "", "msg")
+        self.assertEqual([], self.github.writes)
+
+    def test_refuses_to_change_workflows(self):
+        for path in [".github/workflows/ci.yaml", "/.github/x", "a/../.github/x"]:
+            with self.subTest(path), self.assertRaisesRegex(GitHubError, "not allowed"):
+                self.repository.save_file("agent/web", path, "", "msg")
+        self.assertEqual([], self.github.writes)
+
+
 if __name__ == "__main__":
     unittest.main()

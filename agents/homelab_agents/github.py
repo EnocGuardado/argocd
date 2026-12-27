@@ -1,17 +1,28 @@
 """The few GitHub operations a coding agent needs, limited to its own branches."""
 
 import base64
+import re
 from collections.abc import Callable
 from typing import Any
 from urllib.parse import quote
 
 Api = Callable[..., Any]  # (method, path, body=None) -> decoded response
 
+OWN_BRANCH = re.compile(r"agent/[a-z0-9][a-z0-9-]*")
+
 
 class GitHubError(Exception):
     def __init__(self, message: str, status: int = 0) -> None:
         super().__init__(message)
         self.status = status
+
+
+def _check_writable(branch: str, path: str = "") -> None:
+    if not OWN_BRANCH.fullmatch(branch):
+        raise GitHubError("Write only to a branch named agent/<lowercase-words-with-dashes>.")
+    parts = path.split("/")
+    if path and ("" in parts or ".." in parts or "." in parts or parts[0] == ".github"):
+        raise GitHubError(f"Changing {path} is not allowed.")
 
 
 class Repository:
@@ -31,3 +42,14 @@ class Repository:
 
     def read_file(self, branch: str, path: str) -> str:
         return base64.b64decode(self._get_file(branch, path)["content"]).decode()
+
+    def save_file(self, branch: str, path: str, content: str, message: str) -> None:
+        """Create or overwrite one file in one commit."""
+        _check_writable(branch, path)
+        body = {"branch": branch, "message": message, "content": base64.b64encode(content.encode()).decode()}
+        try:
+            body["sha"] = self._get_file(branch, path)["sha"]
+        except GitHubError as error:
+            if error.status != 404:
+                raise
+        self._api("PUT", f"{self._root}/contents/{quote(path)}", body)
