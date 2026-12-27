@@ -22,8 +22,10 @@
    - ✅ mathprep PR 4: first web page, by the agent
    - ✅ mathprep PR 5: container image, by Claude; the user added the `image` workflow
    - ✅ argocd PR 14: deployed at https://math.192.168.0.201.sslip.io
-   - 🔄 mathprep PR 6: saved progress, by the agent; deploying it needs a volume and `MATHPREP_DB`
-   - 🔄 argocd: raise `math-coder` from 40 to 100 rounds per message, then update the image tag
+   - ✅ mathprep PR 6: saved progress, by the agent
+   - ✅ mathprep PR 7: unit order in the README
+   - ✅ argocd PR 15: `math-coder` may use 100 rounds per message
+   - 🔄 argocd: deploy both, with a volume for the progress database (no backup yet)
    - Next, by the agent: inequalities and a unit menu. Later: the AI tutor (needs a FreeLLMAPI key)
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
 3. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)

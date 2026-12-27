@@ -390,7 +390,7 @@ A personal math tutor, developed in [its own repository](https://github.com/Enoc
 | External endpoint | https://math.192.168.0.201.sslip.io |
 | Login | None; home network only |
 
-The current practice problem is held in memory and is lost when the pod restarts.
+Progress is a SQLite file on the `mathprep-data` volume (`local-path`): it survives restarts, lives on one node and has no backup. The current practice problem is held in memory and is lost when the pod restarts.
 
 ---
 
