@@ -23,11 +23,9 @@ server:
   ha:
     enabled: true
     replicas: 1
-
     raft:
       enabled: true
       setNodeId: true
-
       config: |
         ui = true
 
@@ -42,6 +40,8 @@ server:
         storage "raft" {
           path = "/openbao/data"
         }
+
+        service_registration "kubernetes" {}
 
   persistentVolumeClaimRetentionPolicy:
     whenDeleted: Retain
