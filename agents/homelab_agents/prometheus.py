@@ -21,4 +21,7 @@ class Prometheus:
     def query(self, promql: str) -> list[Sample]:
         """Run an instant query that returns a vector."""
         body = self._fetch(f"{self._base_url}/api/v1/query?{urlencode({'query': promql})}")
-        return [(item["metric"], float(item["value"][1])) for item in json.loads(body)["data"]["result"]]
+        data = json.loads(body)["data"]
+        if data["resultType"] != "vector":
+            raise ValueError(f"expected an instant vector, got a {data['resultType']}")
+        return [(item["metric"], float(item["value"][1])) for item in data["result"]]
