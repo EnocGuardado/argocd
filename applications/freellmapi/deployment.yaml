@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: freellmapi
-          image: ghcr.io/tashfeenahmed/freellmapi:latest
+          image: ghcr.io/tashfeenahmed/freellmapi@sha256:4977657e95c6c11d03e638ab87d6ec160affbd007cefe5ceaf46b33cbc0bb324
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

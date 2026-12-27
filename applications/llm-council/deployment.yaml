@@ -20,8 +20,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: llm-counsel
-          image: ghcr.io/jacob-bd/the-ai-counsel:latest
-          imagePullPolicy: Always
+          image: ghcr.io/jacob-bd/the-ai-counsel@sha256:604d3502e1a9db4d408201ee45126fe7a533ea6d35919e8e6e212bd89987a4ed
+          imagePullPolicy: IfNotPresent
           command:
             - /app/.venv/bin/uvicorn
             - backend.main:app
