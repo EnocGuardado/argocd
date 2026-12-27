@@ -27,12 +27,15 @@ CHECKS = [
 
 
 def _run(check: Check, query: Query) -> str:
-    problems = [check.describe(labels, value) for labels, value in query(check.promql)]
-    if problems:
-        return f"PROBLEM {check.title}: {', '.join(problems)}"
-    if not query(f"count({check.source})"):
-        return f"UNKNOWN {check.title}: Prometheus has no {check.source} data"
-    return f"OK {check.title}: none"
+    try:
+        problems = [check.describe(labels, value) for labels, value in query(check.promql)]
+        if problems:
+            return f"PROBLEM {check.title}: {', '.join(problems)}"
+        if not query(f"count({check.source})"):
+            return f"UNKNOWN {check.title}: Prometheus has no {check.source} data"
+        return f"OK {check.title}: none"
+    except (OSError, ValueError) as error:
+        return f"UNKNOWN {check.title}: {error}"
 
 
 def health_report(query: Query) -> str:

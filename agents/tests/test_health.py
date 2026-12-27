@@ -26,6 +26,15 @@ class HealthReportTest(unittest.TestCase):
         self.assertIn("UNKNOWN Nodes not ready", report)
         self.assertNotIn("OK Nodes not ready", report)
 
+    def test_unreachable_prometheus_is_unknown_not_healthy(self):
+        def unreachable(promql):
+            raise OSError("connection refused")
+
+        report = health_report(unreachable)
+
+        self.assertIn("UNKNOWN Nodes not ready: connection refused", report)
+        self.assertNotIn("OK ", report)
+
 
 if __name__ == "__main__":
     unittest.main()
