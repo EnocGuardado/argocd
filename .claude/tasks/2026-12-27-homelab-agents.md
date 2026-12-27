@@ -15,9 +15,9 @@
    - mathprep PR 2: first unit, by Claude, as the example to follow
    - ✅ argocd PR 10: `math-coder` agent code
    - ✅ mathprep test workflow, added by the user, so that the agent can see test results
-   - 🔄 argocd: deployment PR with the new image tag, `GITHUB_TOKEN` and the coder settings
-   - `github_token` must exist in OpenBao before the sync
-   - Next: give the agent a first small task and review its draft PR
+   - ✅ argocd PR 11: deployment PR with the new image tag, `GITHUB_TOKEN` and the coder settings
+   - 🔄 mathprep PR 3: the agent's first task. The code works, but its new test fails and it wrongly blamed checkout
+   - 🔄 argocd: show the agent the failed test instead of GitHub's cleanup log, then update the image tag
 3. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
    - No node advertises a GPU to Kubernetes. Fine-tuning needs one, in the homelab or rented.
 

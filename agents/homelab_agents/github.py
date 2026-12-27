@@ -13,6 +13,7 @@ Api = Callable[..., Any]  # (method, path, body=None) -> decoded response
 
 OWN_BRANCH = re.compile(r"agent/[a-z0-9][a-z0-9-]*")
 LOG_TAIL = 4000  # characters
+LOG_TIME = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ", re.MULTILINE)
 
 
 class GitHubError(Exception):
@@ -42,6 +43,11 @@ def http_api(token: str, base_url: str = "https://api.github.com") -> Api:
         return json.loads(text) if is_json else text
 
     return call
+
+
+def _end_of_failure(log: str) -> str:
+    """The end of the failed step, without the cleanup that GitHub logs after it."""
+    return LOG_TIME.sub("", log).split("\nPost job cleanup.")[0][-LOG_TAIL:]
 
 
 def _check_writable(branch: str, path: str = "") -> None:
@@ -114,5 +120,5 @@ class Repository:
             for job in self._api("GET", f"{self._root}/actions/runs/{run['id']}/jobs")["jobs"]:
                 if job["conclusion"] != "success":
                     log = self._api("GET", f"{self._root}/actions/jobs/{job['id']}/logs")
-                    report.append(f"--- {job['name']}\n{log[-LOG_TAIL:]}")
+                    report.append(f"--- {job['name']}\n{_end_of_failure(log)}")
         return "\n".join(report)

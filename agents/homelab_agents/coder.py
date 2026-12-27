@@ -30,6 +30,8 @@ Rules:
   worked out yourself without a test that proves it.
 - Never weaken or delete a test to make it pass.
 - Say that tests pass only when check_tests returned PASSED.
+- A failed test is your bug until the log proves otherwise. Never commit only to run the tests again.
+- If the tests still fail when you stop, say so first in your reply.
 - Never put keys or passwords in the repository.
 - You cannot merge or change workflows. Ask the user for those.
 """

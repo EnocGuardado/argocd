@@ -120,6 +120,17 @@ class ResultsTest(unittest.TestCase):
         self.assertIn("AssertionError: 4 != 5", report)
         self.assertNotIn("start", report)
 
+    def test_leaves_out_the_cleanup_after_the_failed_step(self):
+        run = {"id": 5, "status": "completed", "conclusion": "failure"}
+        job = {"id": 9, "name": "test", "conclusion": "failure"}
+        time = "2026-12-27T21:45:41.1234567Z "
+        cleanup = f"{time}Post job cleanup.\n" + f"{time}[command]/usr/bin/git config --local\n" * 200
+
+        report = self.results(run, jobs=[job], log=f"{time}AssertionError: 4 != 5\n{cleanup}")
+
+        self.assertIn("\nAssertionError: 4 != 5", report)
+        self.assertNotIn("git config", report)
+
 
 if __name__ == "__main__":
     unittest.main()
