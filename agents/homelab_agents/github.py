@@ -1,10 +1,13 @@
 """The few GitHub operations a coding agent needs, limited to its own branches."""
 
 import base64
+import json
 import re
 from collections.abc import Callable
 from typing import Any
+from urllib.error import HTTPError
 from urllib.parse import quote
+from urllib.request import Request, urlopen
 
 Api = Callable[..., Any]  # (method, path, body=None) -> decoded response
 
@@ -16,6 +19,29 @@ class GitHubError(Exception):
     def __init__(self, message: str, status: int = 0) -> None:
         super().__init__(message)
         self.status = status
+
+
+def http_api(token: str, base_url: str = "https://api.github.com") -> Api:
+    def call(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
+        data = None if body is None else json.dumps(body).encode()
+        request = Request(base_url + path, data=data, method=method)
+        request.add_header("Accept", "application/vnd.github+json")
+        request.add_header("Content-Type", "application/json")
+        # Job logs redirect to another host, which must not receive the token.
+        request.add_unredirected_header("Authorization", f"Bearer {token}")
+        try:
+            with urlopen(request, timeout=30) as response:
+                text = response.read().decode(errors="replace")
+                is_json = "json" in response.headers.get("Content-Type", "")
+        except HTTPError as error:
+            try:
+                message = json.loads(error.read())["message"]
+            except (ValueError, KeyError, TypeError):
+                message = error.reason
+            raise GitHubError(f"{error.code}: {message}", status=error.code) from error
+        return json.loads(text) if is_json else text
+
+    return call
 
 
 def _check_writable(branch: str, path: str = "") -> None:
