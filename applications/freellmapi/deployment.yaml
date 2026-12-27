@@ -33,6 +33,14 @@ spec:
                   key: encryption_key
             - name: FREEAPI_CONFIG_PATH
               value: /etc/freellmapi/freellmapi.config.json
+            - name: PROVIDER_TIMEOUT_GROQ
+              value: "180000"
+            - name: PROVIDER_TIMEOUT_CLOUDFLARE
+              value: "180000"
+            - name: PROVIDER_TIMEOUT_COHERE
+              value: "180000"
+            - name: PROVIDER_TIMEOUT_OPENROUTER
+              value: "240000"
           volumeMounts:
             - name: data
               mountPath: /app/server/data
