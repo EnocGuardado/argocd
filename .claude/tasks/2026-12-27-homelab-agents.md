@@ -8,8 +8,9 @@
 
 ## Progress
 1. Homelab watcher
-   - 🔄 PR A: agent code, tests, image build
-   - PR B: Kubernetes manifests, using the image digest PR A publishes after merge
+   - ✅ argocd PR 8: agent code, tests, image build
+   - 🔄 Deployment manifests (`applications/homelab-agents`), image tagged with the commit that built it
+   - To ship a code change: merge it, then update the image tag in a second PR
 2. Math app (algebra 1 to calculus), in its own repository, with coding agents helping
 3. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
    - No node advertises a GPU to Kubernetes. Fine-tuning needs one, in the homelab or rented.
