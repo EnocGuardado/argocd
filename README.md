@@ -279,6 +279,8 @@ Node Exporter provides infrastructure metrics across the Kubernetes nodes.
 
 Monitoring covers Kubernetes infrastructure metrics, node health, storage utilization, and application availability.
 
+etcd alerts for lost members, missing or changing leaders, and slow disk writes are defined in `infrastructure/monitoring/homelab-etcd-alerts.yaml`.
+
 ### Access
 
 | Service | URL |
