@@ -9,9 +9,13 @@
 ## Progress
 1. Homelab watcher
    - ✅ argocd PR 8: agent code, tests, image build
-   - 🔄 Deployment manifests (`applications/homelab-agents`), image tagged with the commit that built it
+   - ✅ argocd PR 9: deployed at https://agents.192.168.0.201.sslip.io
    - To ship a code change: merge it, then update the image tag in a second PR
-2. Math app (algebra 1 to calculus), in its own repository, with coding agents helping
+2. Math app (algebra 1 to calculus) in `EnocGuardado/mathprep`, written by the `math-coder` agent in DevUI, not by Claude
+   - mathprep PR 2: first unit, by Claude, as the example to follow
+   - 🔄 argocd: `math-coder` agent code
+   - Next: a deployment PR with the new image tag, `GITHUB_TOKEN` and the coder settings
+   - mathprep needs a test workflow, added by the user, so that the agent can see test results
 3. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
    - No node advertises a GPU to Kubernetes. Fine-tuning needs one, in the homelab or rented.
 
