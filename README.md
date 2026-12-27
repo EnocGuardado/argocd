@@ -233,7 +233,7 @@ The OpenBao integration uses dedicated policies and authentication roles.
 
 The FreeLLMAPI integration uses the `freellmapi-read` policy.
 
-TLS verification is enabled using the OpenBao CA certificate, read from the `openbao-ca` ConfigMap in the `external-secrets` namespace. This ConfigMap is not managed in Git and must be recreated when rebuilding the cluster.
+TLS verification is enabled using the OpenBao CA certificate, read from the `openbao-ca` ConfigMap in the `external-secrets` namespace. It is defined in `infrastructure/external-secrets/openbao-ca.yaml` and must be updated if the OpenBao root CA is reissued, for example when rebuilding the cluster.
 
 No static OpenBao root token is stored in Kubernetes for normal ESO authentication.
 
