@@ -1,0 +1,350 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-homelab-overview
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  homelab-overview.json: |
+    {
+      "uid": "homelab-overview",
+      "title": "Homelab Overview",
+      "description": "Single-pane overview of the nine homelab hosts, Kubernetes, storage, networking, and platform services.",
+      "tags": ["homelab", "infrastructure", "kubernetes"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "30s",
+      "time": {
+        "from": "now-6h",
+        "to": "now"
+      },
+      "annotations": {
+        "list": [
+          {
+            "builtIn": 1,
+            "datasource": {
+              "type": "grafana",
+              "uid": "-- Grafana --"
+            },
+            "enable": true,
+            "hide": true,
+            "iconColor": "rgba(0, 211, 255, 1)",
+            "name": "Annotations & Alerts",
+            "type": "dashboard"
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "title": "Actionable firing alerts",
+          "type": "stat",
+          "gridPos": {"x": 0, "y": 0, "w": 4, "h": 4},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "count(ALERTS{alertstate=\"firing\",alertname!=\"Watchdog\"}) or vector(0)", "instant": true}
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {"mode": "thresholds"},
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {"color": "green", "value": null},
+                  {"color": "red", "value": 1}
+                ]
+              },
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "orientation": "auto", "colorMode": "background", "graphMode": "none", "textMode": "auto"}
+        },
+        {
+          "id": 2,
+          "title": "Ready Kubernetes nodes",
+          "type": "stat",
+          "gridPos": {"x": 4, "y": 0, "w": 4, "h": 4},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "sum(kube_node_status_condition{condition=\"Ready\",status=\"true\"} == 1)", "instant": true}
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {"mode": "thresholds"},
+              "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 9}]},
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "background", "graphMode": "none"}
+        },
+        {
+          "id": 3,
+          "title": "Running pods",
+          "type": "stat",
+          "gridPos": {"x": 8, "y": 0, "w": 4, "h": 4},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "sum(kube_pod_status_phase{phase=\"Running\"} == 1)", "instant": true}
+          ],
+          "fieldConfig": {"defaults": {"unit": "short", "color": {"mode": "palette-classic"}}, "overrides": []},
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none"}
+        },
+        {
+          "id": 4,
+          "title": "Available deployment replicas",
+          "type": "stat",
+          "gridPos": {"x": 12, "y": 0, "w": 4, "h": 4},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "sum(kube_deployment_status_replicas_available)", "instant": true}
+          ],
+          "fieldConfig": {"defaults": {"unit": "short", "color": {"mode": "palette-classic"}}, "overrides": []},
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none"}
+        },
+        {
+          "id": 5,
+          "title": "Pending PVCs",
+          "type": "stat",
+          "gridPos": {"x": 16, "y": 0, "w": 4, "h": 4},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "sum(kube_persistentvolumeclaim_status_phase{phase=\"Pending\"} == 1) or vector(0)", "instant": true}
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {"mode": "thresholds"},
+              "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]},
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "background", "graphMode": "none"}
+        },
+        {
+          "id": 6,
+          "title": "etcd members with leader",
+          "type": "stat",
+          "gridPos": {"x": 20, "y": 0, "w": 4, "h": 4},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "sum(etcd_server_has_leader)", "instant": true}
+          ],
+          "fieldConfig": {"defaults": {"unit": "short", "color": {"mode": "palette-classic"}}, "overrides": []},
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none"}
+        },
+        {
+          "id": 7,
+          "title": "Host CPU utilization",
+          "type": "timeseries",
+          "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "100 * (1 - avg by(instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))) * on(instance) group_left(nodename) node_uname_info", "legendFormat": "{{nodename}}", "range": true}
+          ],
+          "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100, "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 12, "showPoints": "never"}}, "overrides": []},
+          "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi", "sort": "desc"}}
+        },
+        {
+          "id": 8,
+          "title": "Host memory utilization",
+          "type": "timeseries",
+          "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * on(instance) group_left(nodename) node_uname_info", "legendFormat": "{{nodename}}", "range": true}
+          ],
+          "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100, "custom": {"drawStyle": "line", "fillOpacity": 12, "showPoints": "never"}}, "overrides": []},
+          "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
+        },
+        {
+          "id": 9,
+          "title": "Root filesystem utilization",
+          "type": "timeseries",
+          "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "100 * (1 - node_filesystem_avail_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay|squashfs\"} / node_filesystem_size_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay|squashfs\"}) * on(instance) group_left(nodename) node_uname_info", "legendFormat": "{{nodename}}", "range": true}
+          ],
+          "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100, "custom": {"drawStyle": "line", "fillOpacity": 12, "showPoints": "never"}}, "overrides": []},
+          "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
+        },
+        {
+          "id": 10,
+          "title": "Network throughput",
+          "type": "timeseries",
+          "gridPos": {"x": 12, "y": 12, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "sum by(instance) (rate(node_network_receive_bytes_total{device!=\"lo\"}[5m])) * on(instance) group_left(nodename) node_uname_info", "legendFormat": "{{nodename}} receive", "range": true},
+            {"refId": "B", "expr": "sum by(instance) (rate(node_network_transmit_bytes_total{device!=\"lo\"}[5m])) * on(instance) group_left(nodename) node_uname_info", "legendFormat": "{{nodename}} transmit", "range": true}
+          ],
+          "fieldConfig": {"defaults": {"unit": "Bps", "custom": {"drawStyle": "line", "fillOpacity": 8, "showPoints": "never"}}, "overrides": []},
+          "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
+        },
+        {
+          "id": 11,
+          "title": "Host inventory and uptime",
+          "type": "table",
+          "gridPos": {"x": 0, "y": 20, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "(time() - node_boot_time_seconds) * on(instance) group_left(nodename) node_uname_info", "instant": true, "format": "table"}
+          ],
+          "transformations": [
+            {"id": "organize", "options": {"excludeByName": {"Time": true, "__name__": true, "job": true}, "renameByName": {"Value": "Uptime (seconds)", "instance": "Exporter"}}}
+          ],
+          "fieldConfig": {"defaults": {"custom": {"align": "auto", "displayMode": "auto"}}, "overrides": []},
+          "options": {"showHeader": true, "cellHeight": "sm"}
+        },
+        {
+          "id": 12,
+          "title": "Kubernetes node readiness",
+          "type": "table",
+          "gridPos": {"x": 12, "y": 20, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "kube_node_status_condition{condition=\"Ready\",status=\"true\"}", "instant": true, "format": "table"}
+          ],
+          "transformations": [
+            {"id": "organize", "options": {"excludeByName": {"Time": true, "__name__": true, "endpoint": true, "instance": true, "job": true, "service": true}, "renameByName": {"Value": "Ready"}}}
+          ],
+          "fieldConfig": {"defaults": {"custom": {"align": "auto", "displayMode": "color-background"}}, "overrides": []},
+          "options": {"showHeader": true, "cellHeight": "sm"}
+        },
+        {
+          "id": 13,
+          "title": "Pod phases by namespace",
+          "type": "timeseries",
+          "gridPos": {"x": 0, "y": 28, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "sum by(namespace, phase) (kube_pod_status_phase == 1)", "legendFormat": "{{namespace}} / {{phase}}", "range": true}
+          ],
+          "fieldConfig": {"defaults": {"unit": "short", "custom": {"drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 10, "stacking": {"mode": "none"}, "showPoints": "never"}}, "overrides": []},
+          "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
+        },
+        {
+          "id": 14,
+          "title": "Container restarts in the last hour",
+          "type": "table",
+          "gridPos": {"x": 12, "y": 28, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "sum by(namespace, pod, container) (increase(kube_pod_container_status_restarts_total[1h])) > 0", "instant": true, "format": "table"}
+          ],
+          "fieldConfig": {"defaults": {"unit": "short", "custom": {"align": "auto", "displayMode": "color-background"}}, "overrides": []},
+          "options": {"showHeader": true, "cellHeight": "sm"}
+        },
+        {
+          "id": 15,
+          "title": "PVC requested storage by claim",
+          "type": "barchart",
+          "description": "Requested PVC capacity in bytes. This is the configured request, not actual filesystem usage.",
+          "gridPos": {"x": 0, "y": 36, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "kube_persistentvolumeclaim_resource_requests_storage_bytes",
+              "legendFormat": "{{namespace}} / {{persistentvolumeclaim}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "min": 0,
+              "custom": {
+                "axisLabel": "Requested storage"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "orientation": "horizontal",
+            "showValue": "auto",
+            "stacking": "none",
+            "groupWidth": 0.7,
+            "barWidth": 0.97,
+            "fullHighlight": false,
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "single"
+            }
+          }
+        },
+        {
+          "id": 16,
+          "title": "Core platform pod health",
+          "description": "Pod counts in key service namespaces. This reflects Kubernetes workload state, not external HTTP synthetic probes.",
+          "type": "table",
+          "gridPos": {"x": 12, "y": 36, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "sum by(namespace, phase) (kube_pod_status_phase{namespace=~\"openbao|external-secrets|argocd|cattle-system|kube-system|monitoring\"} == 1)", "instant": true, "format": "table"}
+          ],
+          "fieldConfig": {"defaults": {"unit": "short", "custom": {"align": "auto", "displayMode": "auto"}}, "overrides": []},
+          "options": {"showHeader": true, "cellHeight": "sm"}
+        },
+        {
+          "id": 17,
+          "title": "Prometheus target health",
+          "type": "table",
+          "gridPos": {"x": 0, "y": 44, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "up", "instant": true, "format": "table"}
+          ],
+          "transformations": [
+            {"id": "organize", "options": {"excludeByName": {"Time": true, "__name__": true}, "renameByName": {"Value": "Up"}}}
+          ],
+          "fieldConfig": {"defaults": {"custom": {"align": "auto", "displayMode": "color-background"}}, "overrides": []},
+          "options": {"showHeader": true, "cellHeight": "sm"}
+        },
+        {
+          "id": 18,
+          "title": "Network receive/transmit errors",
+          "type": "timeseries",
+          "gridPos": {"x": 12, "y": 44, "w": 12, "h": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "sum by(instance) (rate(node_network_receive_errs_total{device!=\"lo\"}[5m])) * on(instance) group_left(nodename) node_uname_info", "legendFormat": "{{nodename}} receive errors", "range": true},
+            {"refId": "B", "expr": "sum by(instance) (rate(node_network_transmit_errs_total{device!=\"lo\"}[5m])) * on(instance) group_left(nodename) node_uname_info", "legendFormat": "{{nodename}} transmit errors", "range": true}
+          ],
+          "fieldConfig": {"defaults": {"unit": "ops", "custom": {"drawStyle": "line", "fillOpacity": 8, "showPoints": "never"}}, "overrides": []},
+          "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
+        },
+        {
+          "id": 19,
+          "title": "Host reboots in the last 24 hours",
+          "type": "table",
+          "gridPos": {"x": 0, "y": 52, "w": 12, "h": 6},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "changes(node_boot_time_seconds[24h]) * on(instance) group_left(nodename) node_uname_info > 0", "instant": true, "format": "table"}
+          ],
+          "fieldConfig": {"defaults": {"unit": "short", "custom": {"align": "auto", "displayMode": "color-background"}}, "overrides": []},
+          "options": {"showHeader": true, "cellHeight": "sm"}
+        },
+        {
+          "id": 20,
+          "title": "etcd leader status by member",
+          "type": "table",
+          "gridPos": {"x": 12, "y": 52, "w": 12, "h": 6},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [
+            {"refId": "A", "expr": "etcd_server_has_leader", "instant": true, "format": "table"}
+          ],
+          "fieldConfig": {"defaults": {"custom": {"align": "auto", "displayMode": "color-background"}}, "overrides": []},
+          "options": {"showHeader": true, "cellHeight": "sm"}
+        }
+      ]
+    }
