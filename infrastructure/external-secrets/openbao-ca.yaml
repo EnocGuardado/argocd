@@ -1,0 +1,22 @@
+# Public certificate of the OpenBao internal root CA. It contains no private key.
+# Every OpenBao secret store uses it to verify TLS. If the openbao-root-ca
+# Certificate is ever reissued, for example in a rebuilt cluster, update this
+# copy from the ca.crt of the new CA.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openbao-ca
+  namespace: external-secrets
+data:
+  ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIBiTCCATCgAwIBAgIUMAR8Z57j3kyRphmxE5gPkz5ik30wCgYIKoZIzj0EAwIw
+    IzEhMB8GA1UEAxMYT3BlbkJhbyBJbnRlcm5hbCBSb290IENBMB4XDTI2MTIyMDAy
+    MzYyN1oXDTM2MTIxNzAyMzYyN1owIzEhMB8GA1UEAxMYT3BlbkJhbyBJbnRlcm5h
+    bCBSb290IENBMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1QhliZcc5yy4kGwv
+    A5sC1xAImaQmp0NYBMIph49044PlAV38gCKmOCv9KJyPYXWEa5UrsSOXpETC11VK
+    byAWk6NCMEAwDgYDVR0PAQH/BAQDAgGGMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0O
+    BBYEFPnwdA4Ited5Ey3iP8pD6MPyJ1BgMAoGCCqGSM49BAMCA0cAMEQCIGi+dxFV
+    zt55kH5V7O2VsUnE3X3Gwi8p7BaA9j/evBeeAiAqErK+sLZydfyzh6nnuDxB+GOa
+    t39380GifKsSfh6Oug==
+    -----END CERTIFICATE-----
