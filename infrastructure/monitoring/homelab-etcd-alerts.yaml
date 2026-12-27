@@ -63,8 +63,11 @@ spec:
 
         # The recording rules use a 5m rate window, so a short stall stays
         # visible for about 5 minutes. A longer "for" would miss it.
+        # The Proxmox storage is known to stall. The thresholds sit just above
+        # the worst values seen from December 21 to 27, 2026 (0.99s fsync, 1.56s
+        # commit), so these alerts mean "worse than usual", not "not ideal".
         - alert: EtcdSlowWalFsync
-          expr: etcd:disk_wal_fsync_duration_seconds:p99 > 0.5
+          expr: etcd:disk_wal_fsync_duration_seconds:p99 > 1
           for: 2m
           labels:
             severity: warning
@@ -76,7 +79,7 @@ spec:
               10ms. Check storage latency on the host.
 
         - alert: EtcdSlowBackendCommit
-          expr: etcd:disk_backend_commit_duration_seconds:p99 > 0.25
+          expr: etcd:disk_backend_commit_duration_seconds:p99 > 2
           for: 2m
           labels:
             severity: warning
