@@ -16,9 +16,13 @@
    - ✅ argocd PR 10: `math-coder` agent code
    - ✅ mathprep test workflow, added by the user, so that the agent can see test results
    - ✅ argocd PR 11: deployment PR with the new image tag, `GITHUB_TOKEN` and the coder settings
-   - 🔄 mathprep PR 3: the agent's first task. The code works, but its new test fails and it wrongly blamed checkout
+   - ✅ mathprep PR 3: the agent's first task
    - ✅ argocd PR 12: show the agent the failed test instead of GitHub's cleanup log
-   - 🔄 argocd: image tag update that deploys PR 12
+   - ✅ argocd PR 13: image tag update that deploys PR 12
+   - ✅ mathprep PR 4: first web page, by the agent
+   - ✅ mathprep PR 5: container image, by Claude; the user added the `image` workflow
+   - 🔄 argocd: deploy mathprep at https://math.192.168.0.201.sslip.io
+   - Next, by the agent: saved progress (needs a volume), then the AI tutor (needs a FreeLLMAPI key)
 3. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
    - No node advertises a GPU to Kubernetes. Fine-tuning needs one, in the homelab or rented.
 
@@ -26,5 +30,8 @@
 - The Claude token cannot push `.github/workflows`; the user adds workflow files.
 - GitHub only runs workflows from `.github/workflows`.
 - DevUI needs `DEVUI_AUTH_TOKEN` when it listens beyond localhost, and is a sample app: LAN only.
+- The first publish of a new GHCR package can fail with `denied` after pushing the layers; re-run the job.
+- After every `homelab-agents` sync, reload DevUI: agent IDs change, and the old one gives "Entity not found".
+- A GitHub release may not be on PyPI; pip in the test workflow is the real check of a version.
 - A new GHCR package may be private; the cluster then cannot pull it without a pull secret.
 - Argo CD metrics are not scraped, so the watcher cannot see Application sync state.

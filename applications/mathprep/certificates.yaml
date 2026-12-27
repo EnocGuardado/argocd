@@ -1,0 +1,59 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: mathprep-selfsigned
+  namespace: mathprep
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mathprep-root-ca
+  namespace: mathprep
+spec:
+  isCA: true
+  commonName: Mathprep Internal Root CA
+  secretName: mathprep-root-ca
+  duration: 87600h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Never
+  issuerRef:
+    name: mathprep-selfsigned
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: mathprep-ca-issuer
+  namespace: mathprep
+spec:
+  ca:
+    secretName: mathprep-root-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mathprep-server
+  namespace: mathprep
+spec:
+  secretName: mathprep-tls
+  duration: 2160h
+  renewBefore: 360h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  dnsNames:
+    - math.192.168.0.201.sslip.io
+  usages:
+    - digital signature
+    - key encipherment
+    - server auth
+  issuerRef:
+    name: mathprep-ca-issuer
+    kind: Issuer
+    group: cert-manager.io

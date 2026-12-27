@@ -378,6 +378,20 @@ AI agents built with Microsoft Agent Framework. `homelab-watcher` checks cluster
 
 Conversations are held in memory and are lost when the pod restarts.
 
+### Mathprep
+
+A personal math tutor, developed in [its own repository](https://github.com/EnocGuardado/mathprep). To release a change, set the image tag to the `mathprep` commit that built it.
+
+| Component | Configuration |
+|---|---|
+| Namespace | `mathprep` |
+| Container image | `ghcr.io/enocguardado/mathprep`, tagged with the commit that built it |
+| Service port | 8080 |
+| External endpoint | https://math.192.168.0.201.sslip.io |
+| Login | None; home network only |
+
+The current practice problem is held in memory and is lost when the pod restarts.
+
 ---
 
 ## 7. Repository Structure
@@ -405,7 +419,8 @@ The repository is organized into bootstrap configuration, production Application
 │       ├── monitoring.yaml
 │       ├── freellmapi.yaml
 │       ├── llm-council.yaml
-│       └── homelab-agents.yaml
+│       ├── homelab-agents.yaml
+│       └── mathprep.yaml
 ├── infrastructure/
 │   ├── argocd/network-policies/
 │   ├── external-secrets/
@@ -424,7 +439,8 @@ The repository is organized into bootstrap configuration, production Application
 └── applications/
     ├── freellmapi/
     ├── homelab-agents/
-    └── llm-council/
+    ├── llm-council/
+    └── mathprep/
 ```
 
 The structure above highlights the primary GitOps entry points. Consult the repository itself for the complete current file inventory.
@@ -449,8 +465,9 @@ The production root Kustomization declares the following child Applications:
 | `freellmapi` | Inference API and provider management |
 | `llm-council` | Multi-model deliberation application |
 | `homelab-agents` | AI agents and their web page |
+| `mathprep` | Personal math tutor |
 
-Together with `production-root`, this represents thirteen Argo CD Applications.
+Together with `production-root`, this represents fourteen Argo CD Applications.
 
 Application health should be checked directly rather than assumed from repository configuration.
 
