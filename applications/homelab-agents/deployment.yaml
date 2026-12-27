@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homelab-agents
+  namespace: homelab-agents
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: homelab-agents
+  template:
+    metadata:
+      labels:
+        app: homelab-agents
+    spec:
+      # The agents read Prometheus only and must not reach the Kubernetes API.
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        workload-class: ai
+      affinity:
+        nodeAffinity:
+          # The most reliable HP node; the others reboot on disk failures.
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - hp-worker-01
+      containers:
+        - name: homelab-agents
+          # Tag is the commit on main that built the image.
+          image: ghcr.io/enocguardado/homelab-agents:b2cb70b63a4e70189c6de5dd665361599145f837
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: PROMETHEUS_URL
+              value: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+            - name: OPENAI_BASE_URL
+              value: http://freellmapi.freellmapi.svc.cluster.local:3001/v1
+            - name: OPENAI_CHAT_COMPLETION_MODEL
+              value: auto
+          envFrom:
+            - secretRef:
+                name: homelab-agents
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 100Mi

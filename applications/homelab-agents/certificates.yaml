@@ -1,0 +1,59 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: homelab-agents-selfsigned
+  namespace: homelab-agents
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: homelab-agents-root-ca
+  namespace: homelab-agents
+spec:
+  isCA: true
+  commonName: Homelab Agents Internal Root CA
+  secretName: homelab-agents-root-ca
+  duration: 87600h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Never
+  issuerRef:
+    name: homelab-agents-selfsigned
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: homelab-agents-ca-issuer
+  namespace: homelab-agents
+spec:
+  ca:
+    secretName: homelab-agents-root-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: homelab-agents-server
+  namespace: homelab-agents
+spec:
+  secretName: homelab-agents-tls
+  duration: 2160h
+  renewBefore: 360h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  dnsNames:
+    - agents.192.168.0.201.sslip.io
+  usages:
+    - digital signature
+    - key encipherment
+    - server auth
+  issuerRef:
+    name: homelab-agents-ca-issuer
+    kind: Issuer
+    group: cert-manager.io

@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: homelab-agents
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/EnocGuardado/argocd.git
+    targetRevision: main
+    path: applications/homelab-agents
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: homelab-agents
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

@@ -15,3 +15,4 @@ resources:
   - monitoring.yaml
   - freellmapi.yaml
   - llm-council.yaml
+  - homelab-agents.yaml

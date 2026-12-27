@@ -243,6 +243,7 @@ No static OpenBao root token is stored in Kubernetes for normal ESO authenticati
 |---|---|---|---|
 | `freellmapi-config` | `freellmapi` | `freellmapi-openbao` | Application configuration and encryption key |
 | `grafana-admin` | `monitoring` | `monitoring-openbao` | Grafana administrator credentials |
+| `homelab-agents` | `homelab-agents` | `freellmapi-openbao` | FreeLLMAPI key and web login token |
 | `eso-demo` | `external-secrets` | `openbao` | Integration verification |
 
 The FreeLLMAPI integration uses:
@@ -361,6 +362,21 @@ Health endpoint:
 
 `https://council.192.168.0.201.sslip.io/api/health`
 
+### Homelab Agents
+
+AI agents built with Microsoft Agent Framework. The first one, `homelab-watcher`, checks cluster health on request. See [agents/README.md](agents/README.md).
+
+| Component | Configuration |
+|---|---|
+| Namespace | `homelab-agents` |
+| Container image | `ghcr.io/enocguardado/homelab-agents`, tagged with the commit that built it |
+| Service port | 8080 |
+| External endpoint | https://agents.192.168.0.201.sslip.io |
+| Login | `devui_token` from OpenBao path `freellmapi/homelab-agents` |
+| Cluster access | Prometheus queries only |
+
+Conversations are held in memory and are lost when the pod restarts.
+
 ---
 
 ## 7. Repository Structure
@@ -387,7 +403,8 @@ The repository is organized into bootstrap configuration, production Application
 │       ├── security-network-policies.yaml
 │       ├── monitoring.yaml
 │       ├── freellmapi.yaml
-│       └── llm-council.yaml
+│       ├── llm-council.yaml
+│       └── homelab-agents.yaml
 ├── infrastructure/
 │   ├── argocd/network-policies/
 │   ├── external-secrets/
@@ -405,6 +422,7 @@ The repository is organized into bootstrap configuration, production Application
 │   └── tests/
 └── applications/
     ├── freellmapi/
+    ├── homelab-agents/
     └── llm-council/
 ```
 
@@ -429,8 +447,9 @@ The production root Kustomization declares the following child Applications:
 | `monitoring` | Prometheus and Grafana stack |
 | `freellmapi` | Inference API and provider management |
 | `llm-council` | Multi-model deliberation application |
+| `homelab-agents` | AI agents and their web page |
 
-Together with `production-root`, this represents twelve Argo CD Applications.
+Together with `production-root`, this represents thirteen Argo CD Applications.
 
 Application health should be checked directly rather than assumed from repository configuration.
 
