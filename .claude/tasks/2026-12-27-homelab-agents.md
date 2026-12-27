@@ -17,7 +17,8 @@
    - ✅ mathprep test workflow, added by the user, so that the agent can see test results
    - ✅ argocd PR 11: deployment PR with the new image tag, `GITHUB_TOKEN` and the coder settings
    - 🔄 mathprep PR 3: the agent's first task. The code works, but its new test fails and it wrongly blamed checkout
-   - 🔄 argocd: show the agent the failed test instead of GitHub's cleanup log, then update the image tag
+   - ✅ argocd PR 12: show the agent the failed test instead of GitHub's cleanup log
+   - 🔄 argocd: image tag update that deploys PR 12
 3. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
    - No node advertises a GPU to Kubernetes. Fine-tuning needs one, in the homelab or rented.
 
