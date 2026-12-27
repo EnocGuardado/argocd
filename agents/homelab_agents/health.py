@@ -51,6 +51,13 @@ CHECKS = [
         "node_filesystem_avail_bytes",
         lambda labels, value: f"{labels['nodename']} {labels['mountpoint']} ({value:.0f}% free)",
     ),
+    Check(
+        "Memory over 85% used",
+        "(100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))"
+        f" {WITH_NODENAME} > 85",
+        "node_memory_MemAvailable_bytes",
+        lambda labels, value: f"{labels['nodename']} ({value:.0f}%)",
+    ),
 ]
 
 

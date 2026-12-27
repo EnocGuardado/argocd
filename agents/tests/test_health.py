@@ -58,6 +58,11 @@ class HealthReportTest(unittest.TestCase):
 
         self.assertIn("PROBLEM Disks under 15% free: rke2-cp-01 / (8% free)", report)
 
+    def test_names_nodes_short_of_memory(self):
+        report = health_report(cluster({"node_memory_MemAvailable_bytes": [({"nodename": "rke2-cp-02"}, 87.6)]}))
+
+        self.assertIn("PROBLEM Memory over 85% used: rke2-cp-02 (88%)", report)
+
 
 if __name__ == "__main__":
     unittest.main()
