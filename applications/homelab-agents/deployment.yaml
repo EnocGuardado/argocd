@@ -13,7 +13,7 @@ spec:
       labels:
         app: homelab-agents
     spec:
-      # The agents read Prometheus only and must not reach the Kubernetes API.
+      # The agents use Prometheus and GitHub and must not reach the Kubernetes API.
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -37,7 +37,7 @@ spec:
       containers:
         - name: homelab-agents
           # Tag is the commit on main that built the image.
-          image: ghcr.io/enocguardado/homelab-agents:b2cb70b63a4e70189c6de5dd665361599145f837
+          image: ghcr.io/enocguardado/homelab-agents:37f54921a01ff390dd5f83eef4a310f07aff6b58
           imagePullPolicy: IfNotPresent
           env:
             - name: PROMETHEUS_URL
@@ -46,6 +46,16 @@ spec:
               value: http://freellmapi.freellmapi.svc.cluster.local:3001/v1
             - name: OPENAI_CHAT_COMPLETION_MODEL
               value: auto
+            - name: CODER_REPOSITORY
+              value: EnocGuardado/mathprep
+            - name: CODER_MODEL
+              value: auto:smart
+            # Required explicitly so that a new pod waits until the token is synced.
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: homelab-agents
+                  key: GITHUB_TOKEN
           envFrom:
             - secretRef:
                 name: homelab-agents

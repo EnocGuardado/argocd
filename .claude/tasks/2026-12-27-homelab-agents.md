@@ -13,9 +13,11 @@
    - To ship a code change: merge it, then update the image tag in a second PR
 2. Math app (algebra 1 to calculus) in `EnocGuardado/mathprep`, written by the `math-coder` agent in DevUI, not by Claude
    - mathprep PR 2: first unit, by Claude, as the example to follow
-   - 🔄 argocd: `math-coder` agent code
-   - Next: a deployment PR with the new image tag, `GITHUB_TOKEN` and the coder settings
-   - mathprep needs a test workflow, added by the user, so that the agent can see test results
+   - ✅ argocd PR 10: `math-coder` agent code
+   - ✅ mathprep test workflow, added by the user, so that the agent can see test results
+   - 🔄 argocd: deployment PR with the new image tag, `GITHUB_TOKEN` and the coder settings
+   - `github_token` must exist in OpenBao before the sync
+   - Next: give the agent a first small task and review its draft PR
 3. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
    - No node advertises a GPU to Kubernetes. Fine-tuning needs one, in the homelab or rented.
 

@@ -243,7 +243,7 @@ No static OpenBao root token is stored in Kubernetes for normal ESO authenticati
 |---|---|---|---|
 | `freellmapi-config` | `freellmapi` | `freellmapi-openbao` | Application configuration and encryption key |
 | `grafana-admin` | `monitoring` | `monitoring-openbao` | Grafana administrator credentials |
-| `homelab-agents` | `homelab-agents` | `freellmapi-openbao` | FreeLLMAPI key and web login token |
+| `homelab-agents` | `homelab-agents` | `freellmapi-openbao` | FreeLLMAPI key, web login token and `math-coder` GitHub token |
 | `eso-demo` | `external-secrets` | `openbao` | Integration verification |
 
 The FreeLLMAPI integration uses:
@@ -364,7 +364,7 @@ Health endpoint:
 
 ### Homelab Agents
 
-AI agents built with Microsoft Agent Framework. The first one, `homelab-watcher`, checks cluster health on request. See [agents/README.md](agents/README.md).
+AI agents built with Microsoft Agent Framework. `homelab-watcher` checks cluster health on request. `math-coder` develops [mathprep](https://github.com/EnocGuardado/mathprep) through draft pull requests. See [agents/README.md](agents/README.md).
 
 | Component | Configuration |
 |---|---|
@@ -374,6 +374,7 @@ AI agents built with Microsoft Agent Framework. The first one, `homelab-watcher`
 | External endpoint | https://agents.192.168.0.201.sslip.io |
 | Login | `devui_token` from OpenBao path `freellmapi/homelab-agents` |
 | Cluster access | Prometheus queries only |
+| GitHub access | `github_token` from the same OpenBao path, limited to `mathprep` |
 
 Conversations are held in memory and are lost when the pod restarts.
 
