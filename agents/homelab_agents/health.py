@@ -44,6 +44,13 @@ CHECKS = [
         "node_boot_time_seconds",
         lambda labels, value: f"{labels['nodename']} ({value / 3600:.1f}h ago)",
     ),
+    Check(
+        "Disks under 15% free",
+        'min by (nodename, mountpoint) ((100 * node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs"}'
+        f" / node_filesystem_size_bytes) {WITH_NODENAME}) < 15",
+        "node_filesystem_avail_bytes",
+        lambda labels, value: f"{labels['nodename']} {labels['mountpoint']} ({value:.0f}% free)",
+    ),
 ]
 
 

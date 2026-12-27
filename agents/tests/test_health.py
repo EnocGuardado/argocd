@@ -52,6 +52,12 @@ class HealthReportTest(unittest.TestCase):
 
         self.assertIn("PROBLEM Node reboots in 24h: hp-worker-03 (2.0h ago)", report)
 
+    def test_names_disks_that_are_nearly_full(self):
+        labels = {"nodename": "rke2-cp-01", "mountpoint": "/"}
+        report = health_report(cluster({"node_filesystem_avail_bytes": [(labels, 8.4)]}))
+
+        self.assertIn("PROBLEM Disks under 15% free: rke2-cp-01 / (8% free)", report)
+
 
 if __name__ == "__main__":
     unittest.main()
