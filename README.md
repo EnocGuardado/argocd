@@ -29,7 +29,7 @@ The homelab runs a unified nine-node RKE2 Kubernetes cluster consisting of Proxm
 | Physical worker nodes | 3 HP EliteDesk systems |
 | Total Kubernetes nodes | 9 |
 | Container runtime | containerd |
-| Pod networking | Calico |
+| Pod networking | Canal (Flannel networking, Calico network policy) |
 | API virtual IP | 192.168.0.254 |
 | Load balancing | MetalLB |
 | Ingress | Traefik |
@@ -65,7 +65,7 @@ The three HP systems are physical workers in the same Kubernetes cluster, not a 
 | MetalLB address pool | `192.168.0.200-192.168.0.210` |
 | Traefik external IP | `192.168.0.201` |
 | Pod CIDR | `10.42.0.0/16` |
-| CNI | Calico |
+| CNI | Canal (`rke2-canal`) |
 | Internal application DNS | `*.192.168.0.201.sslip.io` |
 
 Application endpoints use sslip.io hostnames rather than requiring a local DNS server.
@@ -99,7 +99,7 @@ The `production-root` Application manages the production Kustomization, which de
 5. Commit and push changes to `main`.
 6. Allow Argo CD to detect repository changes.
 7. Review Application synchronization and health.
-8. Synchronize Applications when deployment ordering requires it.
+8. Synchronize the affected Applications manually. No Application has automated sync enabled, so merging to `main` does not deploy by itself.
 9. Verify the resulting Kubernetes resources.
 
 Git is the source of truth for declarative configuration. Production changes should be made through GitOps rather than unmanaged live patches.
@@ -112,7 +112,7 @@ The cluster uses:
 - **MetalLB:** External service IP allocation.
 - **Traefik:** Ingress routing.
 - **cert-manager:** TLS certificate lifecycle management.
-- **Calico:** Kubernetes pod networking and network policy enforcement.
+- **Canal:** Pod networking through Flannel and network policy enforcement through Calico.
 
 These components are part of the running infrastructure. Their configuration and application integration are maintained through the repository where applicable.
 
@@ -157,13 +157,15 @@ OpenBao provides centralized secrets management using KV v2 and integrated Raft 
 | Helm chart | 0.30.8 |
 | OpenBao server | 2.7.3 |
 | Namespace | `openbao` |
+| Active release | `openbao-restore` (pod `openbao-restore-0`) |
+| Retired release | `openbao` (scaled to 0 replicas) |
 | Deployment | Single-replica integrated Raft |
-| Production node | `rke2-worker-01` |
+| Production node | `rke2-worker-01` (pinned by `nodeSelector`) |
 | Storage backend | Integrated Raft |
 | Persistent volume | 10 GiB |
 | Storage class | `local-path` |
 | TLS | Enabled |
-| UI | Enabled |
+| UI | Enabled in the server configuration; no dedicated UI Service |
 | Injector | Disabled |
 | CSI provider | Disabled |
 | Seal mechanism | Shamir |
@@ -174,7 +176,18 @@ The single-replica configuration does not provide high availability. A single Ra
 
 The production OpenBao endpoint is internal to the Kubernetes cluster:
 
-`https://openbao-0.openbao-internal.openbao.svc.cluster.local:8200`
+`https://openbao-restore.openbao.svc.cluster.local:8200`
+
+On December 27, 2026, External Secrets Operator was switched to the restored instance and the original `openbao` release was scaled to zero:
+
+| Release | Values file | Replicas | Data PVC | PVC node |
+|---|---|---|---|---|
+| `openbao-restore` | `infrastructure/openbao/restore-values.yaml` | 1 | `data-openbao-restore-0` | `rke2-worker-01` |
+| `openbao` | `infrastructure/openbao/values.yaml` | 0 | `data-openbao-0` | `hp-worker-02` |
+
+Despite its name, `openbao-restore` is the production instance. Do not remove it as a leftover restore test. The retired release's PVC is still present.
+
+The `openbao-ingress` NetworkPolicy selects the server pods of both releases and allows ingress on port 8200 only from External Secrets Operator pods. The `openbao-restore-isolate` policy has no allow rules, but NetworkPolicies are additive, so it does not block the traffic that `openbao-ingress` allows.
 
 TLS certificates are managed through cert-manager using the OpenBao internal CA.
 
@@ -212,7 +225,7 @@ External Secrets Operator integrates Kubernetes workloads with OpenBao.
 | Service account | `external-secrets` |
 | Authentication | Kubernetes authentication |
 | SecretStore | `openbao` |
-| ClusterSecretStore | `freellmapi-openbao` |
+| ClusterSecretStores | `freellmapi-openbao`, `monitoring-openbao` |
 
 ESO obtains short-lived Kubernetes service account tokens through the TokenRequest API.
 
@@ -220,11 +233,17 @@ The OpenBao integration uses dedicated policies and authentication roles.
 
 The FreeLLMAPI integration uses the `freellmapi-read` policy.
 
-TLS verification is enabled using the OpenBao CA certificate.
+TLS verification is enabled using the OpenBao CA certificate, read from the `openbao-ca` ConfigMap in the `external-secrets` namespace. This ConfigMap is not managed in Git and must be recreated when rebuilding the cluster.
 
 No static OpenBao root token is stored in Kubernetes for normal ESO authentication.
 
 ### ExternalSecret workloads
+
+| ExternalSecret | Namespace | Store | Purpose |
+|---|---|---|---|
+| `freellmapi-config` | `freellmapi` | `freellmapi-openbao` | Application configuration and encryption key |
+| `grafana-admin` | `monitoring` | `monitoring-openbao` | Grafana administrator credentials |
+| `eso-demo` | `external-secrets` | `openbao` | Integration verification |
 
 The FreeLLMAPI integration uses:
 
@@ -356,15 +375,22 @@ The repository is organized into bootstrap configuration, production Application
 │       ├── openbao-certificates.yaml
 │       ├── openbao.yaml
 │       ├── openbao-restore.yaml
+│       ├── openbao-restore-network-policy.yaml
 │       ├── external-secrets.yaml
 │       ├── external-secrets-token-rbac.yaml
 │       ├── openbao-secret-store.yaml
 │       ├── argocd-network-policies.yaml
+│       ├── security-network-policies.yaml
 │       ├── monitoring.yaml
 │       ├── freellmapi.yaml
 │       └── llm-council.yaml
 ├── infrastructure/
+│   ├── argocd/network-policies/
+│   ├── external-secrets/
+│   ├── monitoring/
+│   ├── security/network-policies/
 │   └── openbao/
+│       ├── freellmapi-policy.hcl
 │       ├── values.yaml
 │       ├── restore-values.yaml
 │       └── certificates/
@@ -385,17 +411,19 @@ The production root Kustomization declares the following child Applications:
 
 | Application | Purpose |
 |---|---|
-| `argocd-network-policies` | Argo CD network policy configuration |
+| `argocd-network-policies` | Argo CD network policy and resource exclusion configuration |
+| `security-network-policies` | OpenBao ingress network policy |
 | `local-path-provisioner` | Node-local persistent storage |
 | `openbao-certificates` | OpenBao TLS certificates |
-| `openbao` | Secrets management |
+| `openbao` | Retired OpenBao release, scaled to zero |
+| `openbao-restore` | Active OpenBao release |
 | `external-secrets` | External Secrets Operator |
 | `openbao-secret-store` | OpenBao/ESO integration |
 | `monitoring` | Prometheus and Grafana stack |
 | `freellmapi` | Inference API and provider management |
 | `llm-council` | Multi-model deliberation application |
 
-Together with `production-root`, this represents ten Argo CD Applications.
+Together with `production-root`, this represents twelve Argo CD Applications.
 
 Application health should be checked directly rather than assumed from repository configuration.
 
