@@ -9,3 +9,4 @@ resources:
   - homelab-kube-apiserver-burnrate.yaml
   - etcd-monitoring.yaml
   - homelab-etcd-recording-rules.yaml
+  - homelab-etcd-alerts.yaml

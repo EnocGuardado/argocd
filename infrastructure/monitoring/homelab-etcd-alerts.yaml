@@ -1,0 +1,88 @@
+# kubeEtcd is disabled in values.yaml, so the chart's own etcd alerts are not
+# rendered. These alerts use the etcd-metrics ServiceMonitor and the recording
+# rules in homelab-etcd-recording-rules.yaml.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: homelab-etcd-alerts
+  namespace: monitoring
+  labels:
+    app: kube-prometheus-stack
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: etcd-alerts.rules
+      interval: 1m
+      rules:
+        - alert: EtcdMemberDown
+          expr: up{job="etcd-metrics"} == 0
+          for: 3m
+          labels:
+            severity: warning
+          annotations:
+            summary: etcd member {{ $labels.instance }} is down
+            description: >-
+              Prometheus has not been able to scrape etcd member
+              {{ $labels.instance }} for 3 minutes. With three members, losing
+              a second one stops the Kubernetes API from accepting writes.
+
+        # vector(0) keeps this alert working when every etcd target is missing.
+        - alert: EtcdInsufficientMembers
+          expr: (count(up{job="etcd-metrics"} == 1) or vector(0)) < 2
+          for: 3m
+          labels:
+            severity: critical
+          annotations:
+            summary: etcd has fewer than two reachable members
+            description: >-
+              Only {{ $value }} of 3 etcd members can be scraped. etcd needs two
+              members for quorum.
+
+        - alert: EtcdNoLeader
+          expr: etcd:server_has_leader == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: etcd member {{ $labels.instance }} has no leader
+            description: >-
+              etcd member {{ $labels.instance }} has reported no leader for
+              1 minute.
+
+        - alert: EtcdFrequentLeaderChanges
+          expr: etcd:server_leader_changes:increase1h >= 3
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: etcd leader is changing frequently
+            description: >-
+              etcd member {{ $labels.instance }} saw about
+              {{ $value | printf "%.0f" }} leader changes in the last hour. This
+              usually points to slow disks, CPU starvation or network problems.
+
+        # The recording rules use a 5m rate window, so a short stall stays
+        # visible for about 5 minutes. A longer "for" would miss it.
+        - alert: EtcdSlowWalFsync
+          expr: etcd:disk_wal_fsync_duration_seconds:p99 > 0.5
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: etcd WAL fsync is slow on {{ $labels.instance }}
+            description: >-
+              The p99 WAL fsync duration on {{ $labels.instance }} is
+              {{ $value | humanizeDuration }}. Healthy disks stay below about
+              10ms. Check storage latency on the host.
+
+        - alert: EtcdSlowBackendCommit
+          expr: etcd:disk_backend_commit_duration_seconds:p99 > 0.25
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: etcd backend commit is slow on {{ $labels.instance }}
+            description: >-
+              The p99 backend commit duration on {{ $labels.instance }} is
+              {{ $value | humanizeDuration }}. Healthy disks stay below about
+              25ms. Check storage latency on the host.
