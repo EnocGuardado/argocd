@@ -10,6 +10,7 @@ from agent_framework.openai import OpenAIChatCompletionClient
 from .github import GitHubError, Repository
 
 MAX_FILE = 30_000  # characters; free models have small context windows
+MAX_ROUNDS = 100  # model calls per message; the framework default of 40 cut a feature short
 
 INSTRUCTIONS = """\
 You develop the mathprep repository: a personal math tutor for Algebra 1 through Calculus.
@@ -89,6 +90,7 @@ def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> A
         await asyncio.sleep(30)
         return await attempt(repository.test_results, branch)
 
+    client.function_invocation_configuration["max_iterations"] = MAX_ROUNDS
     return Agent(
         name="math-coder",
         description="Develops the mathprep app through draft pull requests",
