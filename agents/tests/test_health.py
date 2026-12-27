@@ -41,6 +41,12 @@ class HealthReportTest(unittest.TestCase):
 
         self.assertIn("PROBLEM Pods pending or failed: freellmapi/freellmapi-0 (Pending)", report)
 
+    def test_counts_container_restarts_in_the_last_day(self):
+        labels = {"namespace": "monitoring", "pod": "kube-state-metrics"}
+        report = health_report(cluster({"kube_pod_container_status_restarts_total": [(labels, 2.0007)]}))
+
+        self.assertIn("PROBLEM Pod restarts in 24h: monitoring/kube-state-metrics (2)", report)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -29,6 +29,12 @@ CHECKS = [
         "kube_pod_status_phase",
         lambda labels, _: f"{labels['namespace']}/{labels['pod']} ({labels['phase']})",
     ),
+    Check(
+        "Pod restarts in 24h",
+        "sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[24h])) >= 1",
+        "kube_pod_container_status_restarts_total",
+        lambda labels, value: f"{labels['namespace']}/{labels['pod']} ({value:.0f})",
+    ),
 ]
 
 
