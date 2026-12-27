@@ -79,6 +79,23 @@ class WriteTest(unittest.TestCase):
                 self.repository.replace_text("agent/web", "a.py", old, "new", "msg")
         self.assertEqual([], self.github.writes)
 
+    def test_starts_a_branch_from_main(self):
+        self.repository.start_branch("agent/web")
+
+        self.assertEqual(
+            [("POST", "/git/refs", {"ref": "refs/heads/agent/web", "sha": "abc123"})], self.github.writes
+        )
+        with self.assertRaises(GitHubError):
+            self.repository.start_branch("main")
+
+    def test_opens_a_draft_pull_request_against_main(self):
+        url = self.repository.open_pull_request("agent/web", "feat: web page", "Adds a page.")
+
+        self.assertEqual("https://github.com/me/app/pull/7", url)
+        _, path, body = self.github.writes[0]
+        self.assertEqual("/pulls", path)
+        self.assertEqual((True, "main", "agent/web"), (body["draft"], body["base"], body["head"]))
+
 
 if __name__ == "__main__":
     unittest.main()

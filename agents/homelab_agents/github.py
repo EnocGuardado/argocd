@@ -61,3 +61,13 @@ class Repository:
         if count != 1:
             raise GitHubError(f"The old text was found {count} times in {path}; it must match exactly once.")
         self.save_file(branch, path, content.replace(old, new), message)
+
+    def start_branch(self, branch: str) -> None:
+        _check_writable(branch)
+        self._api("POST", f"{self._root}/git/refs", {"ref": f"refs/heads/{branch}", "sha": self._head("main")})
+
+    def open_pull_request(self, branch: str, title: str, body: str) -> str:
+        """Open a draft for a person to review. Nothing here can merge it."""
+        _check_writable(branch)
+        pull = {"head": branch, "base": "main", "title": title, "body": body, "draft": True}
+        return self._api("POST", f"{self._root}/pulls", pull)["html_url"]
