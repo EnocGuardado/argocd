@@ -20,6 +20,12 @@ class HealthReportTest(unittest.TestCase):
 
         self.assertIn("PROBLEM Nodes not ready: hp-worker-02", report)
 
+    def test_missing_metrics_are_unknown_not_healthy(self):
+        report = health_report(cluster(missing=["kube_node_status_condition"]))
+
+        self.assertIn("UNKNOWN Nodes not ready", report)
+        self.assertNotIn("OK Nodes not ready", report)
+
 
 if __name__ == "__main__":
     unittest.main()

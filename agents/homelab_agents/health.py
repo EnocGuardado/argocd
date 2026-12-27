@@ -12,6 +12,7 @@ Query = Callable[[str], list[Sample]]
 class Check:
     title: str
     promql: str  # returns one sample per problem
+    source: str  # metric that must exist, otherwise "no problems" means nothing
     describe: Callable[[dict[str, str], float], str]
 
 
@@ -19,6 +20,7 @@ CHECKS = [
     Check(
         "Nodes not ready",
         'kube_node_status_condition{condition="Ready",status="true"} == 0',
+        "kube_node_status_condition",
         lambda labels, _: labels["node"],
     ),
 ]
@@ -26,7 +28,11 @@ CHECKS = [
 
 def _run(check: Check, query: Query) -> str:
     problems = [check.describe(labels, value) for labels, value in query(check.promql)]
-    return f"PROBLEM {check.title}: {', '.join(problems)}" if problems else f"OK {check.title}: none"
+    if problems:
+        return f"PROBLEM {check.title}: {', '.join(problems)}"
+    if not query(f"count({check.source})"):
+        return f"UNKNOWN {check.title}: Prometheus has no {check.source} data"
+    return f"OK {check.title}: none"
 
 
 def health_report(query: Query) -> str:
