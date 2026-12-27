@@ -97,5 +97,29 @@ class WriteTest(unittest.TestCase):
         self.assertEqual((True, "main", "agent/web"), (body["draft"], body["base"], body["head"]))
 
 
+class ResultsTest(unittest.TestCase):
+    def results(self, *runs, jobs=(), log=""):
+        github = FakeGitHub()
+        github.replies["/actions/runs?head_sha=abc123"] = {"workflow_runs": list(runs)}
+        github.replies["/actions/runs/5/jobs"] = {"jobs": list(jobs)}
+        github.replies["/actions/jobs/9/logs"] = log
+        return Repository("me/app", github).test_results("agent/web")
+
+    def test_says_when_tests_passed_or_are_not_finished(self):
+        self.assertIn("PASSED", self.results({"id": 5, "status": "completed", "conclusion": "success"}))
+        self.assertIn("RUNNING", self.results({"id": 5, "status": "in_progress", "conclusion": None}))
+        self.assertIn("NO RESULTS", self.results())
+
+    def test_shows_the_end_of_the_log_of_a_failed_job(self):
+        run = {"id": 5, "status": "completed", "conclusion": "failure"}
+        job = {"id": 9, "name": "test", "conclusion": "failure"}
+
+        report = self.results(run, jobs=[job], log="start\n" + "noise\n" * 5000 + "AssertionError: 4 != 5\n")
+
+        self.assertIn("FAILED", report)
+        self.assertIn("AssertionError: 4 != 5", report)
+        self.assertNotIn("start", report)
+
+
 if __name__ == "__main__":
     unittest.main()

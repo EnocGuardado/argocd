@@ -9,6 +9,7 @@ from urllib.parse import quote
 Api = Callable[..., Any]  # (method, path, body=None) -> decoded response
 
 OWN_BRANCH = re.compile(r"agent/[a-z0-9][a-z0-9-]*")
+LOG_TAIL = 4000  # characters
 
 
 class GitHubError(Exception):
@@ -71,3 +72,21 @@ class Repository:
         _check_writable(branch)
         pull = {"head": branch, "base": "main", "title": title, "body": body, "draft": True}
         return self._api("POST", f"{self._root}/pulls", pull)["html_url"]
+
+    def test_results(self, branch: str) -> str:
+        """Summarise GitHub Actions for the newest commit, with the end of each failed log."""
+        runs = self._api("GET", f"{self._root}/actions/runs?head_sha={self._head(branch)}")["workflow_runs"]
+        if not runs:
+            return "NO RESULTS: no workflow has started for the newest commit."
+        if any(run["status"] != "completed" for run in runs):
+            return "RUNNING: check again shortly."
+        failed = [run for run in runs if run["conclusion"] != "success"]
+        if not failed:
+            return "PASSED"
+        report = ["FAILED"]
+        for run in failed:
+            for job in self._api("GET", f"{self._root}/actions/runs/{run['id']}/jobs")["jobs"]:
+                if job["conclusion"] != "success":
+                    log = self._api("GET", f"{self._root}/actions/jobs/{job['id']}/logs")
+                    report.append(f"--- {job['name']}\n{log[-LOG_TAIL:]}")
+        return "\n".join(report)
