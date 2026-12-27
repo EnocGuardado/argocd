@@ -1,0 +1,41 @@
+name: agents
+
+on:
+  pull_request:
+    paths: [agents/**, .github/workflows/agents.yaml]
+  push:
+    branches: [main]
+    paths: [agents/**, .github/workflows/agents.yaml]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/enocguardado/homelab-agents
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    defaults:
+      run:
+        working-directory: agents
+    steps:
+      - uses: actions/checkout@v7
+      - name: Unit tests
+        run: python3 -m unittest discover -t . -s tests -v
+      - name: Build image
+        run: docker build --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" -t "$IMAGE:${{ github.sha }}" .
+      - name: Smoke test
+        run: ./smoke-test.sh "$IMAGE:${{ github.sha }}"
+      - name: Publish image
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:${{ github.sha }}"
+          docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
