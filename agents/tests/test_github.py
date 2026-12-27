@@ -65,6 +65,20 @@ class WriteTest(unittest.TestCase):
                 self.repository.save_file("agent/web", path, "", "msg")
         self.assertEqual([], self.github.writes)
 
+    def test_replaces_text_that_occurs_once(self):
+        self.github.files["a.py"] = "x = 1\ny = 1\n"
+
+        self.repository.replace_text("agent/web", "a.py", "x = 1", "x = 2", "fix: x")
+
+        self.assertEqual(b"x = 2\ny = 1\n", base64.b64decode(self.github.writes[0][2]["content"]))
+
+    def test_refuses_an_ambiguous_or_missing_replacement(self):
+        self.github.files["a.py"] = "x = 1\ny = 1\n"
+        for old, count in [("= 1", 2), ("z", 0)]:
+            with self.subTest(old), self.assertRaisesRegex(GitHubError, f"found {count} times"):
+                self.repository.replace_text("agent/web", "a.py", old, "new", "msg")
+        self.assertEqual([], self.github.writes)
+
 
 if __name__ == "__main__":
     unittest.main()

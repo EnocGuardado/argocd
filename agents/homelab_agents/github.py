@@ -53,3 +53,11 @@ class Repository:
             if error.status != 404:
                 raise
         self._api("PUT", f"{self._root}/contents/{quote(path)}", body)
+
+    def replace_text(self, branch: str, path: str, old: str, new: str, message: str) -> None:
+        """Change one place in a file, so that the model need not resend all of it."""
+        content = self.read_file(branch, path)
+        count = content.count(old) if old else 0
+        if count != 1:
+            raise GitHubError(f"The old text was found {count} times in {path}; it must match exactly once.")
+        self.save_file(branch, path, content.replace(old, new), message)
