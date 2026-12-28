@@ -7,7 +7,6 @@ from typing import Annotated
 
 from agent_framework import Agent, tool
 from agent_framework.devui import serve
-from agent_framework.observability import configure_otel_providers
 from agent_framework.openai import OpenAIChatCompletionClient
 
 from .coder import build_coder
@@ -15,6 +14,7 @@ from .github import Repository, http_api
 from .health import health_report
 from .metrics import metrics_table
 from .prometheus import Prometheus
+from .tracing import configure_tracing
 
 INSTRUCTIONS = """\
 You watch a nine-node RKE2 Kubernetes homelab. You can only read metrics; you cannot change anything.
@@ -47,18 +47,6 @@ def build_watcher(prometheus: Prometheus, client: OpenAIChatCompletionClient) ->
         instructions=INSTRUCTIONS,
         client=client,
         tools=[check_health, query_metrics],
-    )
-
-
-def configure_tracing() -> None:
-    """Send traces to OTEL_EXPORTER_OTLP_TRACES_ENDPOINT, if it is set.
-
-    Must run before serve(): DevUI installs a tracer without an exporter, and the first one installed wins.
-    """
-    configure_otel_providers(enable_sensitive_data=False)
-    # DevUI never removes its trace collector after a message, so every later step logs this once per old message.
-    logging.getLogger("opentelemetry.sdk.trace.export").addFilter(
-        lambda record: "already shutdown" not in record.getMessage()
     )
 
 
