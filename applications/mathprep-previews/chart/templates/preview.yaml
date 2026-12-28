@@ -85,7 +85,8 @@ spec:
     - websecure
   ingressClassName: traefik
   routes:
-    - match: Host(`math-pr-{{ .Values.pullRequest }}.192.168.0.201.sslip.io`)
+    # No dash before the number: sslip.io would read "-9.192.168.0" as the address.
+    - match: Host(`math-pr{{ .Values.pullRequest }}.192.168.0.201.sslip.io`)
       kind: Rule
       services:
         - name: mathprep-pr-{{ .Values.pullRequest }}
