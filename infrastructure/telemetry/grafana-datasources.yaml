@@ -1,0 +1,31 @@
+# Grafana loads data sources from labelled ConfigMaps in its own namespace.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-telemetry-datasources
+  namespace: monitoring
+  labels:
+    grafana_datasource: "1"
+data:
+  telemetry-datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Loki
+        type: loki
+        uid: loki
+        url: http://loki.telemetry.svc.cluster.local:3100
+        access: proxy
+      - name: Tempo
+        type: tempo
+        uid: tempo
+        url: http://tempo.telemetry.svc.cluster.local:3200
+        access: proxy
+        jsonData:
+          # Adds a button to each step of a trace that opens the logs from that moment.
+          tracesToLogsV2:
+            datasourceUid: loki
+            spanStartTimeShift: -1m
+            spanEndTimeShift: 1m
+            tags:
+              - key: service.name
+                value: service_name

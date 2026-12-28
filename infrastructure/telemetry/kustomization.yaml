@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - loki.yaml
+  - tempo.yaml
+  - collector.yaml
+  - network-policy.yaml
+  - grafana-datasources.yaml
+# The generated names contain a hash, so a changed setting restarts its program.
+configMapGenerator:
+  - name: loki
+    namespace: telemetry
+    files:
+      - config/loki.yaml
+  - name: tempo
+    namespace: telemetry
+    files:
+      - config/tempo.yaml
+  - name: collector
+    namespace: telemetry
+    files:
+      - config/collector.yaml
