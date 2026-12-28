@@ -37,7 +37,7 @@ spec:
       containers:
         - name: homelab-agents
           # Tag is the commit on main that built the image.
-          image: ghcr.io/enocguardado/homelab-agents:6585cde67eab25e2378909d93be580435e7b3e80
+          image: ghcr.io/enocguardado/homelab-agents:744c5d3f87a3eda37712831e3a6a2abbe70e2596
           imagePullPolicy: IfNotPresent
           env:
             - name: PROMETHEUS_URL
@@ -50,6 +50,12 @@ spec:
               value: EnocGuardado/mathprep
             - name: CODER_MODEL
               value: auto:smart
+            - name: OTEL_SERVICE_NAME
+              value: homelab-agents
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: http/protobuf
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: http://collector.telemetry.svc.cluster.local:4318/v1/traces
             # Required explicitly so that a new pod waits until the token is synced.
             - name: GITHUB_TOKEN
               valueFrom:

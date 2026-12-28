@@ -31,13 +31,17 @@
 3. Pipeline, in the order agreed with the user on 2026-12-28
    - ✅ `main` is protected in both repositories. mathprep needs 0 approvals, because the agent uses the owner's account and GitHub forbids approving your own pull request
    - ✅ argocd PR 17 and mathprep PR 8: TruffleHog, zizmor and Trivy
-   - 🔄 Previews per pull request on the HP nodes, instead of a staging cluster
+   - ✅ argocd PR 18 and mathprep PR 9: previews per pull request on the HP nodes, instead of a staging cluster
+   - ✅ argocd PR 19: logs and traces in Grafana (Loki, Tempo, OpenTelemetry collector), at the user's request
+   - 🔄 Traces from the agents. The math app could follow
    - Not wanted: monitoring for the math app
-   - Later: Kyverno in audit mode. Falco and OpenTelemetry only if a need appears
+   - Later: Kyverno in audit mode. Falco only if a need appears
 4. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
    - No node advertises a GPU to Kubernetes. Fine-tuning needs one, in the homelab or rented.
 
 ## Gotchas
+- sslip.io uses the first address it finds in a name: `math-pr-9.192.168.0.201` resolves to 9.192.168.0. Never put a dash or dot before a number there.
+- Install the tracer before DevUI starts. DevUI installs one without an exporter, and the first one wins.
 - The Claude token can push `.github/workflows` since 2026-12-28.
 - The model provider can hang: one request took 25 minutes and returned nothing. Check the `freellmapi` log.
 - GitHub only runs workflows from `.github/workflows`.
