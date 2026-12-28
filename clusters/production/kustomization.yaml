@@ -17,3 +17,4 @@ resources:
   - llm-council.yaml
   - homelab-agents.yaml
   - mathprep.yaml
+  - mathprep-previews.yaml

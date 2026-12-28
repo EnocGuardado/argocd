@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: previews
+  namespace: mathprep-previews
+spec:
+  hard:
+    pods: "8"
+    limits.cpu: "4"
+    limits.memory: 2Gi
+    persistentvolumeclaims: "0"

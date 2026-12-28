@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mathprep-previews
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/EnocGuardado/argocd.git
+    targetRevision: main
+    path: applications/mathprep-previews
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: mathprep-previews
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true

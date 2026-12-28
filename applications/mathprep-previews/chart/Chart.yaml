@@ -1,0 +1,4 @@
+apiVersion: v2
+name: mathprep-preview
+description: One temporary copy of mathprep for a pull request
+version: 0.1.0

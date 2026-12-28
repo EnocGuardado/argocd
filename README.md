@@ -99,7 +99,7 @@ The `production-root` Application manages the production Kustomization, which de
 5. Commit and push changes to `main`.
 6. Allow Argo CD to detect repository changes.
 7. Review Application synchronization and health.
-8. Synchronize the affected Applications manually. No Application has automated sync enabled, so merging to `main` does not deploy by itself.
+8. Synchronize the affected Applications manually. No Application has automated sync enabled, so merging to `main` does not deploy by itself. The exception is the temporary [mathprep previews](#mathprep-previews).
 9. Verify the resulting Kubernetes resources.
 
 Git is the source of truth for declarative configuration. Production changes should be made through GitOps rather than unmanaged live patches.
@@ -392,6 +392,19 @@ A personal math tutor, developed in [its own repository](https://github.com/Enoc
 
 Progress is a SQLite file on the `mathprep-data` volume (`local-path`): it survives restarts, lives on one node and has no backup. The current practice problem is held in memory and is lost when the pod restarts.
 
+### Mathprep previews
+
+Each open pull request in the `mathprep` repository runs as a temporary copy at `https://math-pr-<number>.192.168.0.201.sslip.io`. This replaces a staging cluster. An ApplicationSet checks GitHub every three minutes, deploys the newest commit and deletes the copy when the pull request closes.
+
+Previews run code that nobody has reviewed, so:
+
+- Only pull requests by the owner's two GitHub accounts are deployed.
+- A network policy lets a preview answer Traefik and nothing else.
+- They hold no secrets, use a separate image package (`ghcr.io/enocguardado/mathprep-preview`) and start with an empty progress database.
+- A quota limits all previews together to 2 GiB of memory and 4 CPUs.
+
+The manifests are in this repository, so a pull request can change the application but not how it is deployed.
+
 ---
 
 ## 7. Repository Structure
@@ -420,7 +433,8 @@ The repository is organized into bootstrap configuration, production Application
 │       ├── freellmapi.yaml
 │       ├── llm-council.yaml
 │       ├── homelab-agents.yaml
-│       └── mathprep.yaml
+│       ├── mathprep.yaml
+│       └── mathprep-previews.yaml
 ├── infrastructure/
 │   ├── argocd/network-policies/
 │   ├── external-secrets/
@@ -440,7 +454,8 @@ The repository is organized into bootstrap configuration, production Application
     ├── freellmapi/
     ├── homelab-agents/
     ├── llm-council/
-    └── mathprep/
+    ├── mathprep/
+    └── mathprep-previews/
 ```
 
 The structure above highlights the primary GitOps entry points. Consult the repository itself for the complete current file inventory.
@@ -466,8 +481,9 @@ The production root Kustomization declares the following child Applications:
 | `llm-council` | Multi-model deliberation application |
 | `homelab-agents` | AI agents and their web page |
 | `mathprep` | Personal math tutor |
+| `mathprep-previews` | Temporary copies of `mathprep` for open pull requests |
 
-Together with `production-root`, this represents fourteen Argo CD Applications.
+Together with `production-root`, this represents fifteen Argo CD Applications, plus one per open `mathprep` pull request.
 
 Application health should be checked directly rather than assumed from repository configuration.
 

@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mathprep-pr-{{ .Values.pullRequest }}
+  namespace: mathprep-previews
+spec:
+  replicas: 1
+  revisionHistoryLimit: 1
+  selector:
+    matchLabels:
+      app: mathprep-pr-{{ .Values.pullRequest }}
+  template:
+    metadata:
+      labels:
+        app: mathprep-pr-{{ .Values.pullRequest }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      # The HP nodes have the most free memory.
+      nodeSelector:
+        workload-class: ai
+      containers:
+        - name: mathprep
+          image: ghcr.io/enocguardado/mathprep-preview:{{ .Values.commit }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 25m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          # TCP check, because every request without a cookie starts a session.
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            # Holds the progress database, which goes away with the preview.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 50Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mathprep-pr-{{ .Values.pullRequest }}
+  namespace: mathprep-previews
+spec:
+  type: ClusterIP
+  selector:
+    app: mathprep-pr-{{ .Values.pullRequest }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: mathprep-pr-{{ .Values.pullRequest }}
+  namespace: mathprep-previews
+spec:
+  entryPoints:
+    - websecure
+  ingressClassName: traefik
+  routes:
+    - match: Host(`math-pr-{{ .Values.pullRequest }}.192.168.0.201.sslip.io`)
+      kind: Rule
+      services:
+        - name: mathprep-pr-{{ .Values.pullRequest }}
+          port: 8080
+  tls:
+    secretName: previews-tls
