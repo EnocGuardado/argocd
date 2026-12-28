@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# chart/ is not listed: the ApplicationSet installs it once per pull request.
+resources:
+  - namespace.yaml
+  - limits.yaml
+  - network-policy.yaml
+  - certificates.yaml
+  - project.yaml
+  - applicationset.yaml

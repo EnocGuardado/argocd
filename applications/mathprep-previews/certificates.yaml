@@ -1,0 +1,59 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: previews-selfsigned
+  namespace: mathprep-previews
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: previews-root-ca
+  namespace: mathprep-previews
+spec:
+  isCA: true
+  commonName: Mathprep Previews Internal Root CA
+  secretName: previews-root-ca
+  duration: 87600h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Never
+  issuerRef:
+    name: previews-selfsigned
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: previews-ca-issuer
+  namespace: mathprep-previews
+spec:
+  ca:
+    secretName: previews-root-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: previews-server
+  namespace: mathprep-previews
+spec:
+  secretName: previews-tls
+  duration: 2160h
+  renewBefore: 360h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  dnsNames:
+    - "*.192.168.0.201.sslip.io"
+  usages:
+    - digital signature
+    - key encipherment
+    - server auth
+  issuerRef:
+    name: previews-ca-issuer
+    kind: Issuer
+    group: cert-manager.io

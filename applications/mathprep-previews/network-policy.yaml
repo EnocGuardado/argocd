@@ -1,0 +1,23 @@
+# Previews run code that nobody has reviewed. They may answer Traefik and
+# nothing else: no other pods, no home network, no internet, no DNS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: previews
+  namespace: mathprep-previews
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rke2-traefik
+      ports:
+        - port: 8080
+          protocol: TCP

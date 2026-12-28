@@ -1,0 +1,53 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: mathprep-previews
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - pullRequest:
+        github:
+          owner: EnocGuardado
+          repo: mathprep
+        filters:
+          - targetBranchMatch: ^main$
+        # Without a token, GitHub allows 60 requests an hour.
+        requeueAfterSeconds: 180
+      # The repository is public: ignore pull requests from anybody else.
+      selector:
+        matchExpressions:
+          - key: author
+            operator: In
+            values:
+              - EnocGuardado
+              - EnocGuardado2
+  template:
+    metadata:
+      name: mathprep-pr-{{.number}}
+      namespace: argocd
+      # Deletes the preview when its pull request closes.
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: mathprep-previews
+      source:
+        repoURL: https://github.com/EnocGuardado/argocd.git
+        targetRevision: main
+        path: applications/mathprep-previews/chart
+        helm:
+          releaseName: mathprep-pr-{{.number}}
+          valuesObject:
+            pullRequest: "{{.number}}"
+            commit: "{{.head_sha}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: mathprep-previews
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        # The image may still be building when the preview starts.
+        retry:
+          limit: 5

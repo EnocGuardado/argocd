@@ -1,0 +1,21 @@
+# Limits what a preview Application can create, and where.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: mathprep-previews
+  namespace: argocd
+spec:
+  description: Temporary copies of mathprep, one per pull request
+  sourceRepos:
+    - https://github.com/EnocGuardado/argocd.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: mathprep-previews
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: ""
+      kind: Service
+    - group: traefik.io
+      kind: IngressRoute

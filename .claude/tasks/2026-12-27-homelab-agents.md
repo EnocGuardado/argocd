@@ -25,14 +25,21 @@
    - ✅ mathprep PR 6: saved progress, by the agent
    - ✅ mathprep PR 7: unit order in the README
    - ✅ argocd PR 15: `math-coder` may use 100 rounds per message
-   - 🔄 argocd: deploy both, with a volume for the progress database (no backup yet)
+   - ✅ argocd PR 16: deployed both, with a volume for the progress database (no backup yet)
    - Next, by the agent: inequalities and a unit menu. Later: the AI tutor (needs a FreeLLMAPI key)
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
-3. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
+3. Pipeline, in the order agreed with the user on 2026-12-28
+   - ✅ `main` is protected in both repositories. mathprep needs 0 approvals, because the agent uses the owner's account and GitHub forbids approving your own pull request
+   - ✅ argocd PR 17 and mathprep PR 8: TruffleHog, zizmor and Trivy
+   - 🔄 Previews per pull request on the HP nodes, instead of a staging cluster
+   - Not wanted: monitoring for the math app
+   - Later: Kyverno in audit mode. Falco and OpenTelemetry only if a need appears
+4. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
    - No node advertises a GPU to Kubernetes. Fine-tuning needs one, in the homelab or rented.
 
 ## Gotchas
-- The Claude token cannot push `.github/workflows`; the user adds workflow files.
+- The Claude token can push `.github/workflows` since 2026-12-28.
+- The model provider can hang: one request took 25 minutes and returned nothing. Check the `freellmapi` log.
 - GitHub only runs workflows from `.github/workflows`.
 - DevUI needs `DEVUI_AUTH_TOKEN` when it listens beyond localhost, and is a sample app: LAN only.
 - The first publish of a new GHCR package can fail with `denied` after pushing the layers; re-run the job.
