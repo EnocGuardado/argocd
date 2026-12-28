@@ -412,7 +412,7 @@ Progress is a SQLite file on the `mathprep-data` volume (`local-path`): it survi
 
 ### Mathprep previews
 
-Each open pull request in the `mathprep` repository runs as a temporary copy at `https://math-pr-<number>.192.168.0.201.sslip.io`. This replaces a staging cluster. An ApplicationSet checks GitHub every three minutes, deploys the newest commit and deletes the copy when the pull request closes.
+Each open pull request in the `mathprep` repository runs as a temporary copy at `https://math-pr<number>.192.168.0.201.sslip.io`. This replaces a staging cluster. An ApplicationSet checks GitHub every three minutes, deploys the newest commit and deletes the copy when the pull request closes.
 
 Previews run code that nobody has reviewed, so:
 

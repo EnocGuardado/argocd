@@ -19,13 +19,14 @@ PYTHON
 
 docker run --rm -i --read-only -e OTEL_SERVICE_NAME=homelab-agents -e OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
   -e OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://127.0.0.1:4318/v1/traces "$image" python - <<'PYTHON'
+import asyncio
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from agent_framework_devui import DevServer
 from opentelemetry import trace
 
-from homelab_agents.main import configure_tracing
+from homelab_agents.tracing import configure_tracing
 
 received = []
 
@@ -39,14 +40,34 @@ class Collector(BaseHTTPRequestHandler):
 
 threading.Thread(target=HTTPServer(("127.0.0.1", 4318), Collector).serve_forever, daemon=True).start()
 configure_tracing()
-DevServer(host="127.0.0.1").get_app()
+app = DevServer(host="127.0.0.1").get_app()
+
+
+async def visit(path):
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        pass
+
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "GET", "scheme": "http",
+             "path": path, "raw_path": path.encode(), "query_string": b"", "root_path": "", "headers": [],
+             "client": ("127.0.0.1", 1), "server": ("127.0.0.1", 8080)}
+    await app(scope, receive, send)
+
+
+asyncio.run(visit("/health"))
+asyncio.run(visit("/v1/entities"))
 with trace.get_tracer("smoke-test").start_as_current_span("smoke-test-span"):
     pass
 trace.get_tracer_provider().force_flush()
 assert received, "no trace was sent"
-path, body = received[0]
-assert path == "/v1/traces" and b"smoke-test-span" in body and b"homelab-agents" in body, received
-print("traces are sent")
+assert {path for path, _ in received} == {"/v1/traces"}, received
+sent = b"".join(body for _, body in received)
+for expected in (b"smoke-test-span", b"homelab-agents", b"/v1/entities"):
+    assert expected in sent, f"{expected} is missing: {sent}"
+assert b"/health" not in sent, f"health checks are traced: {sent}"
+print("traces are sent, without health checks")
 PYTHON
 
 container=$(docker run -d --read-only --tmpfs /tmp -p 127.0.0.1:8080:8080 \
