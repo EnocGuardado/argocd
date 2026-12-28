@@ -1,0 +1,75 @@
+# Runs on every worker. Reads the logs of the pods on that node, and receives
+# traces from applications.
+receivers:
+  file_log:
+    include:
+      - /var/log/pods/*/*/*.log
+    exclude:
+      # Its own log would feed back into itself.
+      - /var/log/pods/telemetry_collector-*/*/*.log
+    start_at: end
+    include_file_path: true
+    storage: file_storage
+    operators:
+      # Reads namespace, pod and container from the file path, so the
+      # collector needs no access to the Kubernetes API.
+      - type: container
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 200
+    spike_limit_mib: 50
+  resource:
+    attributes:
+      - key: k8s.node.name
+        value: ${env:NODE_NAME}
+        action: upsert
+      # Without a service name, Loki files everything under "unknown_service".
+      - key: service.name
+        from_attribute: k8s.container.name
+        action: insert
+      - key: k8s.pod.uid
+        action: delete
+
+exporters:
+  otlp_http/loki:
+    endpoint: http://loki:3100/otlp
+    sending_queue:
+      batch:
+        flush_timeout: 5s
+        min_size: 1000
+        max_size: 5000
+  otlp_http/tempo:
+    endpoint: http://tempo:4318
+    sending_queue:
+      batch:
+        flush_timeout: 5s
+        min_size: 1000
+        max_size: 5000
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  # Remembers how far each file was read, so a restart loses nothing.
+  file_storage:
+    directory: /state
+
+service:
+  extensions: [health_check, file_storage]
+  telemetry:
+    metrics:
+      level: none
+  pipelines:
+    logs:
+      receivers: [file_log]
+      processors: [memory_limiter, resource]
+      exporters: [otlp_http/loki]
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlp_http/tempo]

@@ -13,6 +13,7 @@ resources:
   - argocd-network-policies.yaml
   - security-network-policies.yaml
   - monitoring.yaml
+  - telemetry.yaml
   - freellmapi.yaml
   - llm-council.yaml
   - homelab-agents.yaml

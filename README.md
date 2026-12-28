@@ -294,6 +294,24 @@ The read-only Claude agent (`claude-agent/claude-readonly`) can query Prometheus
 
 Additional monitoring work includes dashboard refinement, actionable alerts, storage-pressure monitoring, and recovery validation.
 
+### Logs and traces
+
+The `telemetry` Application adds logs and traces to Grafana, under **Explore**.
+
+| Component | Purpose |
+|---|---|
+| OpenTelemetry collector | Runs on the six workers, reads pod logs and receives traces |
+| Loki | Stores logs for seven days |
+| Tempo | Stores traces for seven days |
+
+- Example log search: `{service_name="homelab-agents"} |= "error"`. The service name is the container name.
+- A new trace takes about 30 seconds to appear in search.
+- Applications send traces to `http://collector.telemetry.svc.cluster.local:4318/v1/traces`. The collector's network policy lists the namespaces that may do so.
+- Loki and Tempo have no login. A network policy lets only Grafana read them.
+- Logs can contain anything an application prints. Never log secrets.
+- Control-plane pods are not collected, because those nodes have little free memory and disk.
+- Loki and Tempo store their data on `hp-worker-01`, without a backup.
+
 ---
 
 ## 6. AI Platform
@@ -430,6 +448,7 @@ The repository is organized into bootstrap configuration, production Application
 │       ├── argocd-network-policies.yaml
 │       ├── security-network-policies.yaml
 │       ├── monitoring.yaml
+│       ├── telemetry.yaml
 │       ├── freellmapi.yaml
 │       ├── llm-council.yaml
 │       ├── homelab-agents.yaml
@@ -439,6 +458,7 @@ The repository is organized into bootstrap configuration, production Application
 │   ├── argocd/network-policies/
 │   ├── external-secrets/
 │   ├── monitoring/
+│   ├── telemetry/
 │   ├── security/network-policies/
 │   └── openbao/
 │       ├── freellmapi-policy.hcl
@@ -477,6 +497,7 @@ The production root Kustomization declares the following child Applications:
 | `external-secrets` | External Secrets Operator |
 | `openbao-secret-store` | OpenBao/ESO integration |
 | `monitoring` | Prometheus and Grafana stack |
+| `telemetry` | Logs and traces: OpenTelemetry collector, Loki and Tempo |
 | `freellmapi` | Inference API and provider management |
 | `llm-council` | Multi-model deliberation application |
 | `homelab-agents` | AI agents and their web page |
