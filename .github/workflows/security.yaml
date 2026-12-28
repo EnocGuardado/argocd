@@ -1,0 +1,39 @@
+name: security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 13 * * 1"
+
+permissions:
+  contents: read
+
+# Every tool is pinned to a digest, so a hijacked release cannot replace it.
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Leaked secrets
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro"
+          ghcr.io/trufflesecurity/trufflehog:3.101.0@sha256:690ced359cf0dbb746e191ec3e418e0624aeb7af919944128137ce5220e0bdbf
+          git file:///repo --no-update --fail --results=verified,unknown
+      - name: Workflow files
+        if: always()
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro"
+          ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+          --offline /repo/.github
+      - name: Manifests and Dockerfiles
+        if: always()
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro" -w /repo
+          ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          config --severity HIGH,CRITICAL --exit-code 1 --ignorefile .trivyignore.yaml .
