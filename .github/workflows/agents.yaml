@@ -24,18 +24,27 @@ jobs:
       run:
         working-directory: agents
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Unit tests
         run: python3 -m unittest discover -t . -s tests -v
       - name: Build image
         run: docker build --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" -t "$IMAGE:${{ github.sha }}" .
       - name: Smoke test
         run: ./smoke-test.sh "$IMAGE:${{ github.sha }}"
+      - name: Known vulnerabilities
+        run: |
+          docker save "$IMAGE:${{ github.sha }}" -o "$RUNNER_TEMP/image.tar"
+          docker run --rm -v "$RUNNER_TEMP:/scan:ro" \
+            ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --input /scan/image.tar --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1
       - name: Publish image
         if: github.event_name == 'push'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
         run: |
-          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
           docker push "$IMAGE:${{ github.sha }}"
           docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"

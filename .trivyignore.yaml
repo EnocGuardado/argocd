@@ -1,0 +1,11 @@
+# Accepted findings in third-party applications that already run here.
+misconfigurations:
+  - id: KSV-0014
+    paths:
+      - applications/freellmapi/deployment.yaml
+      - applications/llm-council/deployment.yaml
+    statement: Not tested with a read-only file system yet.
+  - id: KSV-0118
+    paths:
+      - applications/freellmapi/deployment.yaml
+    statement: No security context has been tested with this image yet.
