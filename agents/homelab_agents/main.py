@@ -7,6 +7,7 @@ from typing import Annotated
 
 from agent_framework import Agent, tool
 from agent_framework.devui import serve
+from agent_framework.observability import configure_otel_providers
 from agent_framework.openai import OpenAIChatCompletionClient
 
 from .coder import build_coder
@@ -49,8 +50,21 @@ def build_watcher(prometheus: Prometheus, client: OpenAIChatCompletionClient) ->
     )
 
 
+def configure_tracing() -> None:
+    """Send traces to OTEL_EXPORTER_OTLP_TRACES_ENDPOINT, if it is set.
+
+    Must run before serve(): DevUI installs a tracer without an exporter, and the first one installed wins.
+    """
+    configure_otel_providers(enable_sensitive_data=False)
+    # DevUI never removes its trace collector after a message, so every later step logs this once per old message.
+    logging.getLogger("opentelemetry.sdk.trace.export").addFilter(
+        lambda record: "already shutdown" not in record.getMessage()
+    )
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
+    configure_tracing()
     # The clients read OPENAI_BASE_URL and OPENAI_API_KEY; the first also reads OPENAI_CHAT_COMPLETION_MODEL.
     agents = [build_watcher(Prometheus(os.environ["PROMETHEUS_URL"]), OpenAIChatCompletionClient())]
     if token := os.environ.get("GITHUB_TOKEN"):
