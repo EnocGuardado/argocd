@@ -32,8 +32,10 @@
    - ✅ argocd PR 27: image tag update that deploys PR 26
    - ✅ mathprep PR 11 to 13: inequalities, their grading and their lesson, by the agent
    - ✅ argocd PR 28: `math-coder` repeats a reply that broke off
-   - 🔄 Image tag update that deploys PR 28
-   - 🔄 Unit menu, by the agent. Then: update the mathprep image tag. Later: the AI tutor (needs a FreeLLMAPI key)
+   - ✅ argocd PR 29: image tag update that deploys PR 28
+   - ✅ mathprep PR 14: unit menu, by the agent
+   - ✅ argocd PR 30: image tag update that deploys the inequalities unit
+   - Later: the AI tutor (needs a FreeLLMAPI key)
    - 🔄 Connector: an MCP server that lets Claude start, check and stop one `math-coder` task at a time, when the user asks. Next: its Deployment with the new image tag, and a relay on the user's machine, because Claude's container cannot reach the LAN
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
 3. Pipeline, in the order agreed with the user on 2026-12-28
