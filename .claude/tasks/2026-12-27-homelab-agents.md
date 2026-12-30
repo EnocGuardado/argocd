@@ -27,8 +27,9 @@
    - ✅ argocd PR 15: `math-coder` may use 100 rounds per message
    - ✅ argocd PR 16: deployed both, with a volume for the progress database (no backup yet)
    - ✅ argocd PR 25: `math-coder` uses its own model chain, `auto:coder`
-   - 🔄 mathprep PR 10: `Unit` class and `UNITS` list, by the agent. `practice.py` still solves only linear equations
-   - 🔄 Stop `math-coder` from looping on a failing call; needs an image tag update after the merge
+   - ✅ mathprep PR 10: `Unit` class and `UNITS` list, by the agent. `practice.py` still solves only linear equations
+   - ✅ argocd PR 26: stop `math-coder` from looping on a failing call
+   - 🔄 Image tag update that deploys PR 26
    - Next, by the agent: inequalities and a unit menu. Later: the AI tutor (needs a FreeLLMAPI key)
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
 3. Pipeline, in the order agreed with the user on 2026-12-28
