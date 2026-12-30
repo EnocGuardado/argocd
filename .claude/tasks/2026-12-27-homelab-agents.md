@@ -34,6 +34,7 @@
    - ✅ argocd PR 28: `math-coder` repeats a reply that broke off
    - 🔄 Image tag update that deploys PR 28
    - 🔄 Unit menu, by the agent. Then: update the mathprep image tag. Later: the AI tutor (needs a FreeLLMAPI key)
+   - 🔄 Connector: an MCP server that lets Claude start, check and stop one `math-coder` task at a time, when the user asks. Next: its Deployment with the new image tag, and a relay on the user's machine, because Claude's container cannot reach the LAN
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
 3. Pipeline, in the order agreed with the user on 2026-12-28
    - ✅ `main` is protected in both repositories. mathprep needs 0 approvals, because the agent uses the owner's account and GitHub forbids approving your own pull request
@@ -59,6 +60,7 @@
 - GitHub only runs workflows from `.github/workflows`.
 - DevUI needs `DEVUI_AUTH_TOKEN` when it listens beyond localhost, and is a sample app: LAN only.
 - The first publish of a new GHCR package can fail with `denied` after pushing the layers; re-run the job.
+- DevUI cancels a task when its client disconnects, so the connector keeps the stream open; restarting the connector stops the task.
 - After every `homelab-agents` sync, reload DevUI: agent IDs change, and the old one gives "Entity not found".
 - When the agent stops halfway, look for "Maximum iterations reached" in its log; "continue" starts a new count.
 - A GitHub release may not be on PyPI; pip in the test workflow is the real check of a version.
