@@ -32,8 +32,9 @@
    - ✅ argocd PR 27: image tag update that deploys PR 26
    - ✅ mathprep PR 11 to 13: inequalities, their grading and their lesson, by the agent
    - ✅ argocd PR 28: `math-coder` repeats a reply that broke off
-   - 🔄 Image tag update that deploys PR 28
-   - 🔄 Unit menu, by the agent. Then: update the mathprep image tag. Later: the AI tutor (needs a FreeLLMAPI key)
+   - ✅ argocd PR 29: image tag update that deploys PR 28
+   - ✅ mathprep PR 14: unit menu, by the agent
+   - 🔄 Image tag update that deploys the inequalities unit. Later: the AI tutor (needs a FreeLLMAPI key)
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
 3. Pipeline, in the order agreed with the user on 2026-12-28
    - ✅ `main` is protected in both repositories. mathprep needs 0 approvals, because the agent uses the owner's account and GitHub forbids approving your own pull request
