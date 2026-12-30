@@ -536,6 +536,8 @@ kubectl kustomize clusters/production
 kubectl get nodes -o wide
 ```
 
+All nine nodes should report `Ready`.
+
 ### Verify Argo CD
 
 ```bash
