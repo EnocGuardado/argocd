@@ -7,6 +7,7 @@ from typing import Annotated
 from agent_framework import Agent, tool
 from agent_framework.openai import OpenAIChatCompletionClient
 
+from .broken_replies import RetryBrokenReplies
 from .github import GitHubError, Repository
 from .repeats import FAILED, RepeatedFailures
 
@@ -105,5 +106,6 @@ def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> A
         description="Develops the mathprep app through draft pull requests",
         instructions=INSTRUCTIONS,
         client=client,
+        middleware=[RetryBrokenReplies()],
         tools=[list_files, read_file, start_branch, save_file, edit_file, open_pull_request, check_tests],
     )

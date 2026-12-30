@@ -17,6 +17,113 @@ assert rounds == MAX_ROUNDS, f"math-coder may use {rounds} rounds, expected {MAX
 print("math-coder may use", rounds, "rounds per message")
 PYTHON
 
+docker run --rm -i --read-only "$image" python - <<'PYTHON'
+import asyncio
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from types import SimpleNamespace
+
+from agent_framework.openai import OpenAIChatCompletionClient
+
+from homelab_agents import broken_replies
+from homelab_agents.coder import build_coder
+from homelab_agents.retries import RETRIES
+
+broken_replies.WAIT = 0
+script, sessions = [], []
+
+
+def chunk(delta, finish=None):
+    return {"id": "1", "object": "chat.completion.chunk", "created": 1, "model": "fake",
+            "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
+
+
+def text(content, finish=None):
+    return chunk({"role": "assistant", "content": content}, finish)
+
+
+STALL = {"error": {"message": "stream stalled", "type": "stream_error"}}
+CALL = chunk({"role": "assistant", "tool_calls": [{"index": 0, "id": "call_1", "type": "function", "function": {
+    "name": "start_branch", "arguments": json.dumps({"branch": "agent/x"})}}]}, "tool_calls")
+
+
+class FreeLLMAPI(BaseHTTPRequestHandler):
+    """Answers each request with the next reply in the script: a status code or a list of events."""
+
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        sessions.append(self.headers.get("x-session-id"))
+        reply = script.pop(0)
+        self.close_connection = True
+        if isinstance(reply, int):
+            body = b'{"error": {"message": "refused", "type": "invalid_request_error"}}'
+            self.send_response(reply)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+        for event in reply:
+            if event == "DROP":
+                return  # close without the end marker, like a lost connection
+            self.send(f"data: {json.dumps(event)}\n\n")
+        self.send("data: [DONE]\n\n")
+        self.wfile.write(b"0\r\n\r\n")
+
+    def send(self, data):
+        self.wfile.write(f"{len(data.encode()):x}\r\n{data}\r\n".encode())
+        self.wfile.flush()
+
+
+server = HTTPServer(("127.0.0.1", 0), FreeLLMAPI)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+
+
+async def run(*replies):
+    """Send one message to a new math-coder. Return its text, the branches it started and the session IDs."""
+    script[:], sessions[:] = replies, []
+    branches = []
+    client = OpenAIChatCompletionClient(
+        model="fake", api_key="unused", base_url=f"http://127.0.0.1:{server.server_port}/v1")
+    agent = build_coder(SimpleNamespace(start_branch=branches.append), client)
+    shown = ""
+    try:
+        async for update in agent.run("Start a branch", stream=True):
+            shown += update.text or ""
+    except Exception as error:
+        shown += f"ERROR {error}"
+    return shown, branches, list(sessions)
+
+
+async def main():
+    shown, branches, used = await run(
+        [text("half"), STALL], [CALL], [text("half"), "DROP"], [text("All done", "stop")])
+    assert shown == "All done", f"a broken reply is shown: {shown!r}"
+    assert branches == ["agent/x"], f"the tool ran {len(branches)} times"
+    first, second, third, fourth = used
+    assert first is None and second and second == third and fourth and fourth != third, f"session IDs: {used}"
+
+    shown, _, used = await run(*[[text("half"), STALL]] * (RETRIES + 2))
+    assert len(used) == 1 + RETRIES and "stream stalled" in shown, f"{len(used)} calls: {shown!r}"
+
+    shown, _, used = await run(413, [text("unexpected", "stop")])
+    assert len(used) == 1 and "refused" in shown, f"{len(used)} calls: {shown!r}"
+    print("math-coder repeats broken replies only")
+
+
+asyncio.run(main())
+PYTHON
+
 docker run --rm -i --read-only -e OTEL_SERVICE_NAME=homelab-agents -e OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
   -e OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://127.0.0.1:4318/v1/traces "$image" python - <<'PYTHON'
 import asyncio
