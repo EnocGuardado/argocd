@@ -10,12 +10,15 @@ class FakeGitHub:
     def __init__(self, **files):
         self.files = {"README.md": "hello\n", **files}
         self.replies = {}
+        self.refusal = None
         self.writes = []
 
     def __call__(self, method, path, body=None):
         path = path.removeprefix("/repos/me/app")
         if method != "GET":
             self.writes.append((method, path, body))
+            if self.refusal:
+                raise self.refusal
             return {"html_url": "https://github.com/me/app/pull/7"}
         if path in self.replies:
             return self.replies[path]
@@ -95,6 +98,24 @@ class WriteTest(unittest.TestCase):
         _, path, body = self.github.writes[0]
         self.assertEqual("/pulls", path)
         self.assertEqual((True, "main", "agent/web"), (body["draft"], body["base"], body["head"]))
+
+
+    def test_gives_the_link_when_the_branch_already_has_a_pull_request(self):
+        self.github.refusal = GitHubError("422: Validation Failed", status=422)
+        self.github.replies["/pulls?state=open&base=main&head=me:agent/web"] = [
+            {"html_url": "https://github.com/me/app/pull/3"}
+        ]
+
+        reply = self.repository.open_pull_request("agent/web", "feat: web page", "Adds a page.")
+
+        self.assertEqual("Already open: https://github.com/me/app/pull/3", reply)
+
+    def test_reports_why_a_pull_request_was_refused(self):
+        self.github.refusal = GitHubError("422: Validation Failed", status=422)
+        self.github.replies["/pulls?state=open&base=main&head=me:agent/web"] = []
+
+        with self.assertRaisesRegex(GitHubError, "422"):
+            self.repository.open_pull_request("agent/web", "feat: web page", "Adds a page.")
 
 
 class ResultsTest(unittest.TestCase):

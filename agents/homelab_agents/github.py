@@ -60,6 +60,7 @@ def _check_writable(branch: str, path: str = "") -> None:
 
 class Repository:
     def __init__(self, name: str, api: Api) -> None:
+        self._owner = name.split("/")[0]
         self._root = f"/repos/{name}"
         self._api = api
 
@@ -100,10 +101,18 @@ class Repository:
         self._api("POST", f"{self._root}/git/refs", {"ref": f"refs/heads/{branch}", "sha": self._head("main")})
 
     def open_pull_request(self, branch: str, title: str, body: str) -> str:
-        """Open a draft for a person to review. Nothing here can merge it."""
+        """Open a draft for a person to review, or find the open one. Nothing here can merge it."""
         _check_writable(branch)
         pull = {"head": branch, "base": "main", "title": title, "body": body, "draft": True}
-        return self._api("POST", f"{self._root}/pulls", pull)["html_url"]
+        try:
+            return self._api("POST", f"{self._root}/pulls", pull)["html_url"]
+        except GitHubError as error:
+            # GitHub allows one open pull request per branch, and its message does not say so.
+            query = f"state=open&base=main&head={quote(f'{self._owner}:{branch}', safe=':/')}"
+            existing = self._api("GET", f"{self._root}/pulls?{query}") if error.status == 422 else []
+            if not existing:
+                raise
+            return f"Already open: {existing[0]['html_url']}"
 
     def test_results(self, branch: str) -> str:
         """Summarise GitHub Actions for the newest commit, with the end of each failed log."""
