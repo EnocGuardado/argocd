@@ -152,7 +152,7 @@ branches, asked, release = [], threading.Event(), threading.Event()
 
 
 class Model(BaseHTTPRequestHandler):
-    """Starts a branch, then says goodbye. Asked to "hang", it starts the branch only after `release`."""
+    """Starts a branch, then says goodbye. Told "Please hang", it starts the branch only after `release`."""
 
     def log_message(self, *args):
         pass
@@ -160,7 +160,7 @@ class Model(BaseHTTPRequestHandler):
     def do_POST(self):
         messages = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["messages"]
         branch = "agent/one"
-        if "hang" in str(messages):
+        if "Please hang" in str(messages):
             branch = "agent/two"
             asked.set()
             release.wait(60)
