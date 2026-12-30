@@ -29,8 +29,10 @@
    - ✅ argocd PR 25: `math-coder` uses its own model chain, `auto:coder`
    - ✅ mathprep PR 10: `Unit` class and `UNITS` list, by the agent. `practice.py` still solves only linear equations
    - ✅ argocd PR 26: stop `math-coder` from looping on a failing call
-   - 🔄 Image tag update that deploys PR 26
-   - Next, by the agent: inequalities and a unit menu. Later: the AI tutor (needs a FreeLLMAPI key)
+   - ✅ argocd PR 27: image tag update that deploys PR 26
+   - ✅ mathprep PR 11 to 13: inequalities, their grading and their lesson, by the agent
+   - 🔄 `math-coder` repeats a reply that broke off. Then: image tag update
+   - 🔄 Unit menu, by the agent. Then: update the mathprep image tag. Later: the AI tutor (needs a FreeLLMAPI key)
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
 3. Pipeline, in the order agreed with the user on 2026-12-28
    - ✅ `main` is protected in both repositories. mathprep needs 0 approvals, because the agent uses the owner's account and GitHub forbids approving your own pull request
@@ -49,6 +51,7 @@
 - The Claude token can push `.github/workflows` since 2026-12-28.
 - `math-coder` uses the FreeLLMAPI chain `coder`, edited in the dashboard. `auto:smart` always picked the smartest model and only switches after an error: GLM 5.3 Flash spent 17 minutes and 55,000 tokens on one reply.
 - Free limits matter for agents: Groq refuses Qwen 3.8 27B requests above 1,000 output tokens a minute, and Gemini Flash Lite allows 20 requests a day.
+- After a reply breaks off (`Mid-stream error`), FreeLLMAPI does not rest the model, and the chat still prefers it. A new `x-session-id` header makes it choose again.
 - Give `math-coder` one small task per chat. Large ones make it plan without saving anything.
 - Laguna XS answers in seconds but leaves out tool arguments. Say in the prompt that every call needs `branch`, with an example.
 - "Function ... succeeded" in the agent log only means that the tool returned. The reply can still say `Failed:`.
