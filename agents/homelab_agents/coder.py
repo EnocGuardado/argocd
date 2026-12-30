@@ -8,6 +8,7 @@ from agent_framework import Agent, tool
 from agent_framework.openai import OpenAIChatCompletionClient
 
 from .github import GitHubError, Repository
+from .repeats import FAILED, RepeatedFailures
 
 MAX_FILE = 30_000  # characters; free models have small context windows
 MAX_ROUNDS = 100  # model calls per message; the framework default of 40 cut a feature short
@@ -32,6 +33,7 @@ Rules:
 - Never weaken or delete a test to make it pass.
 - Say that tests pass only when check_tests returned PASSED.
 - A failed test is your bug until the log proves otherwise. Never commit only to run the tests again.
+- If a tool reply says STOP, stop and tell the user. Never repeat a failing call unchanged.
 - If the tests still fail when you stop, say so first in your reply.
 - Never put keys or passwords in the repository.
 - You cannot merge or change workflows. Ask the user for those.
@@ -39,18 +41,25 @@ Rules:
 
 
 def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> Agent:
+    failures = RepeatedFailures()
+
     async def attempt(action: Callable[..., object], *args: str) -> str:
         try:
             result = await asyncio.to_thread(action, *args)
         except (GitHubError, OSError, ValueError) as error:
-            return f"Failed: {error}"
-        return "Done" if result is None else str(result)
+            reply = f"{FAILED}{error}"
+        else:
+            reply = "Done" if result is None else str(result)
+        return failures.check((action, args), reply)
+
+    def list_paths(branch: str) -> str:
+        return "\n".join(repository.list_files(branch))
 
     # Writes need no approval: Repository allows only agent/* branches, and a person merges.
     @tool(approval_mode="never_require")
     async def list_files(branch: Annotated[str, "Branch name, such as main."]) -> str:
         """List every file in the repository."""
-        return await attempt(lambda: "\n".join(repository.list_files(branch)))
+        return await attempt(list_paths, branch)
 
     @tool(approval_mode="never_require")
     async def read_file(branch: str, path: str) -> str:
@@ -81,7 +90,7 @@ def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> A
 
     @tool(approval_mode="never_require")
     async def open_pull_request(branch: str, title: str, description: str) -> str:
-        """Open a draft pull request against main and return its link."""
+        """Open a draft pull request against main and return its link. Later commits update it by themselves."""
         return await attempt(repository.open_pull_request, branch, title, description)
 
     @tool(approval_mode="never_require")
