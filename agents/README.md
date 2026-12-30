@@ -15,6 +15,18 @@ The health checks are fixed queries in `homelab_agents/health.py`. The model exp
 
 Metric names, pod names and node names are sent to whichever provider FreeLLMAPI selects. Do not give an agent logs or Secrets without considering that.
 
+## Connector
+
+`homelab_agents/connector.py` is an MCP server that lets Claude give `math-coder` a task. It runs as its own Deployment from the same image, and has three tools:
+
+| Tool | What it does |
+|---|---|
+| `start_task` | Sends a prompt to `math-coder` in a new chat, which you can also open in DevUI |
+| `check_task` | Shows the state, the last tool calls and the reply |
+| `stop_task` | Stops the task. Commits already made stay on the branch |
+
+It runs one task at a time and cannot reach the other agents. It keeps the DevUI token to itself: clients log in with a separate password. Every prompt is written to its log. A restart of the connector stops the running task, and a chat you start in DevUI yourself does not count as its task.
+
 ## Configuration
 
 | Variable | Purpose |
@@ -27,6 +39,15 @@ Metric names, pod names and node names are sent to whichever provider FreeLLMAPI
 | `GITHUB_TOKEN` | Optional. Enables `math-coder` |
 | `CODER_REPOSITORY` | Repository for `math-coder`, as `owner/name` |
 | `CODER_MODEL` | Model for `math-coder`, for example `auto:smart` |
+
+The connector starts with `python -m homelab_agents.connector` and uses:
+
+| Variable | Purpose |
+|---|---|
+| `DEVUI_URL` | DevUI base URL |
+| `DEVUI_AUTH_TOKEN` | Login token for DevUI |
+| `CONNECTOR_PASSWORD` | Password for MCP clients, at least 32 characters |
+| `CONNECTOR_HOST` | Host name in the URL that clients use; others are refused |
 
 ## Development
 
