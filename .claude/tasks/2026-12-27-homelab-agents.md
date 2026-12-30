@@ -43,7 +43,9 @@
 - sslip.io uses the first address it finds in a name: `math-pr-9.192.168.0.201` resolves to 9.192.168.0. Never put a dash or dot before a number there.
 - Install the tracer before DevUI starts. DevUI installs one without an exporter, and the first one wins.
 - The Claude token can push `.github/workflows` since 2026-12-28.
-- The model provider can hang: one request took 25 minutes and returned nothing. Check the `freellmapi` log.
+- `math-coder` uses the FreeLLMAPI chain `coder`, edited in the dashboard. `auto:smart` always picked the smartest model and only switches after an error: GLM 5.3 Flash spent 17 minutes and 55,000 tokens on one reply.
+- Free limits matter for agents: Groq refuses Qwen 3.8 27B requests above 1,000 output tokens a minute, and Gemini Flash Lite allows 20 requests a day.
+- Give `math-coder` one small task per chat. Large ones make it plan without saving anything.
 - GitHub only runs workflows from `.github/workflows`.
 - DevUI needs `DEVUI_AUTH_TOKEN` when it listens beyond localhost, and is a sample app: LAN only.
 - The first publish of a new GHCR package can fail with `denied` after pushing the layers; re-run the job.
