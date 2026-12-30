@@ -31,7 +31,8 @@
    - ✅ argocd PR 26: stop `math-coder` from looping on a failing call
    - ✅ argocd PR 27: image tag update that deploys PR 26
    - ✅ mathprep PR 11 to 13: inequalities, their grading and their lesson, by the agent
-   - 🔄 `math-coder` repeats a reply that broke off. Then: image tag update
+   - ✅ argocd PR 28: `math-coder` repeats a reply that broke off
+   - 🔄 Image tag update that deploys PR 28
    - 🔄 Unit menu, by the agent. Then: update the mathprep image tag. Later: the AI tutor (needs a FreeLLMAPI key)
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
 3. Pipeline, in the order agreed with the user on 2026-12-28
