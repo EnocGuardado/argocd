@@ -48,8 +48,9 @@ spec:
               value: auto
             - name: CODER_REPOSITORY
               value: EnocGuardado/mathprep
+            # A chain in the FreeLLMAPI dashboard. It must exist and have a model switched on.
             - name: CODER_MODEL
-              value: auto:smart
+              value: auto:coder
             - name: OTEL_SERVICE_NAME
               value: homelab-agents
             - name: OTEL_EXPORTER_OTLP_PROTOCOL
