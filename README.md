@@ -93,7 +93,7 @@ The `production-root` Application manages the production Kustomization, which de
 ### Deployment workflow
 
 1. Make configuration changes on a branch.
-2. Validate YAML and Kustomize output, and run `git diff --check`.
+2. Run `./scripts/validate-manifests.sh` and `git diff --check`.
 3. Open a pull request against the protected `main` branch and wait for its checks.
 4. Review the complete diff.
 5. Merge the pull request.
@@ -466,6 +466,8 @@ The repository is organized into bootstrap configuration, production Application
 ├── agents/
 │   ├── homelab_agents/
 │   └── tests/
+├── scripts/
+│   └── validate-manifests.sh
 └── applications/
     ├── freellmapi/
     ├── homelab-agents/
@@ -520,11 +522,15 @@ git diff --cached --check
 git log -1 --oneline
 ```
 
-### Validate Kustomize
+### Validate manifests
 
 ```bash
-kubectl kustomize clusters/production
+./scripts/validate-manifests.sh
 ```
+
+The script builds every Kustomization and the preview chart, then checks each resource against the schemas of the cluster's Kubernetes version and of the installed CRDs. It needs `kustomize`, `helm` and [`kubeconform`](https://github.com/yannh/kubeconform). The `manifests` workflow runs it on every pull request. It does not render the third-party Helm charts.
+
+After a cluster upgrade, update `KUBERNETES_VERSION` in the script.
 
 ### Verify cluster nodes
 
@@ -652,7 +658,7 @@ The project is intended to provide a zero-cost or near-zero-cost, open-source pl
 - Explore MCP workflows.
 - Integrate GitHub and filesystem tools.
 - Implement GitHub Actions security gates.
-- Add automated manifest and configuration validation.
+- Extend the manifest validation to the third-party Helm charts.
 - Require human approval before production deployment.
 - Integrate security scanning and automated checks.
 
