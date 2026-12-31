@@ -92,11 +92,11 @@ The `production-root` Application manages the production Kustomization, which de
 
 ### Deployment workflow
 
-1. Make configuration changes locally.
-2. Review the affected files and complete Git diff.
-3. Validate YAML and Kustomize output.
-4. Run `git diff --check`.
-5. Commit and push changes to `main`.
+1. Make configuration changes on a branch.
+2. Validate YAML and Kustomize output, and run `git diff --check`.
+3. Open a pull request against the protected `main` branch and wait for its checks.
+4. Review the complete diff.
+5. Merge the pull request.
 6. Allow Argo CD to detect repository changes.
 7. Review Application synchronization and health.
 8. Synchronize the affected Applications manually. No Application has automated sync enabled, so merging to `main` does not deploy by itself. The exception is the temporary [mathprep previews](#mathprep-previews).
@@ -195,11 +195,7 @@ TLS certificates are managed through cert-manager using the OpenBao internal CA.
 
 OpenBao uses Shamir seal configuration with five shares and a threshold of three.
 
-Initialization material and unseal shares are stored outside Git in a protected local file:
-
-`~/secure/openbao/openbao-init.json`
-
-This file must remain private and must never be committed, uploaded, or printed.
+Initialization material and unseal shares are stored outside Git. They must remain private and must never be committed, uploaded, or printed.
 
 Operational recovery procedures cover:
 
