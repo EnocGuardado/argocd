@@ -9,7 +9,7 @@ from agent_framework.openai import OpenAIChatCompletionClient
 
 from .broken_replies import RetryBrokenReplies
 from .github import GitHubError, Repository
-from .repeats import FAILED, RepeatedFailures
+from .repeats import FAILED, FailedAttempts, RepeatedFailures
 
 MAX_FILE = 30_000  # characters; free models have small context windows
 MAX_ROUNDS = 100  # model calls per message; the framework default of 40 cut a feature short
@@ -25,7 +25,7 @@ How to work:
 4. For new behaviour, commit the test together with the code. Keep each commit small.
 5. Use edit_file for changes to existing files. Use save_file for new files, always with the full content.
 6. Open a draft pull request, then call check_tests. If it says RUNNING, call it again. If it says FAILED,
-   read the log, fix the cause and check again. After three failed attempts, stop and explain the problem.
+   read the log, fix the cause and check again.
 7. Finish with the pull request link, what you built, and the test result.
 
 Rules:
@@ -43,6 +43,7 @@ Rules:
 
 def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> Agent:
     failures = RepeatedFailures()
+    attempts = FailedAttempts()
 
     async def attempt(action: Callable[..., object], *args: str) -> str:
         try:
@@ -55,6 +56,9 @@ def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> A
 
     def list_paths(branch: str) -> str:
         return "\n".join(repository.list_files(branch))
+
+    def results(branch: str) -> str:
+        return attempts.check(branch, repository.code_version(branch), repository.test_results(branch))
 
     # Writes need no approval: Repository allows only agent/* branches, and a person merges.
     @tool(approval_mode="never_require")
@@ -98,7 +102,7 @@ def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> A
     async def check_tests(branch: str) -> str:
         """Wait 30 seconds, then get the test results for the newest commit on a branch."""
         await asyncio.sleep(30)
-        return await attempt(repository.test_results, branch)
+        return await attempt(results, branch)
 
     client.function_invocation_configuration["max_iterations"] = MAX_ROUNDS
     return Agent(

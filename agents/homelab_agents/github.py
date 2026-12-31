@@ -67,6 +67,10 @@ class Repository:
     def _head(self, branch: str) -> str:
         return self._api("GET", f"{self._root}/git/ref/heads/{quote(branch)}")["object"]["sha"]
 
+    def code_version(self, branch: str) -> str:
+        """The same for two commits exactly when all of their files are the same."""
+        return self._api("GET", f"{self._root}/git/commits/{self._head(branch)}")["tree"]["sha"]
+
     def _get_file(self, branch: str, path: str) -> dict[str, Any]:
         return self._api("GET", f"{self._root}/contents/{quote(path)}?ref={quote(branch, safe='')}")
 

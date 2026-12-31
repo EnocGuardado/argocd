@@ -7,7 +7,7 @@ AI agents built with [Microsoft Agent Framework](https://github.com/microsoft/ag
 | `homelab-watcher` | Checks nodes, pods, restarts, reboots, disks, memory and alerts, and explains problems | Prometheus queries only |
 | `math-coder` | Develops [mathprep](https://github.com/EnocGuardado/mathprep) through draft pull requests | One GitHub repository |
 
-`math-coder` can write only to `agent/*` branches, cannot change `.github/`, and cannot merge. It runs no code in the cluster: GitHub Actions runs the tests. Its token should be limited to the one repository, and a branch rule should protect `main`. When the same call fails three times in a row, the tool tells it to stop and report the problem.
+`math-coder` can write only to `agent/*` branches, cannot change `.github/`, and cannot merge. It runs no code in the cluster: GitHub Actions runs the tests. Its token should be limited to the one repository, and a branch rule should protect `main`. When the same call fails three times in a row, the tool tells it to stop and report the problem. The same happens when five versions of its code have failed the tests, and it is told when it goes back to a version that failed before.
 
 When a model's reply breaks off halfway, `math-coder` drops it and repeats that one call, at most twice, and logs `Reply broke off`. FreeLLMAPI switches models only before a reply starts. The text therefore appears one reply at a time, not word by word.
 
