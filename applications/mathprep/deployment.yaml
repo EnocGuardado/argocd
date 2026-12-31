@@ -5,7 +5,7 @@ metadata:
   namespace: mathprep
 spec:
   # Keep one replica: sessions are held in the memory of one process.
-  replicas: 1
+  replica: 1
   strategy:
     # Stop the old pod first, so that two pods do not share the database.
     type: RollingUpdate
