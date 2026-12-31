@@ -44,8 +44,12 @@
    - ✅ argocd PR 33: clearer replies from the agent's tools
    - ✅ argocd PR 34: stop the agent after five failed versions, and tell it how to handle its own wrong tests
    - ✅ argocd PR 35: image tag update that deploys PR 33, PR 34 and the systems of equations unit
-   - ✅ argocd PR 36: tell the agent when its tests seem to hang; not deployed yet
-   - 🔄 Factoring and quadratics. ✅ mathprep PR 19: the math. Then grading, lesson and menu
+   - ✅ argocd PR 36: tell the agent when its tests seem to hang
+   - ✅ mathprep PR 19 to 21: quadratics by factoring, their grading and their lesson, by the agent
+   - ✅ argocd PR 40: files that the agent saves end with a newline
+   - ✅ argocd PR 41: tell the agent when its last edit was not saved
+   - 🔄 Image tag update that deploys PR 36, 40, 41 and the quadratics unit
+   - 🔄 mathprep PR 22: README, by the agent: roadmap, what works today, how the app is built
    - Decided by the user on 2026-12-30: the agent keeps testing through GitHub Actions. No place to run code in the cluster for now
    - Goal, from the user on 2026-12-30: `math-coder` does all of the work itself from simple prompts, and Claude is only the task master. Improve the agent when it repeats a mistake, instead of writing longer prompts
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
@@ -57,14 +61,22 @@
    - 🔄 Traces from the agents. The math app could follow
    - Not wanted: monitoring for the math app
    - Later: Kyverno in audit mode. Falco only if a need appears
-4. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
+4. Gaps found in the review of both repositories, approved by the user on 2026-12-30
+   - ✅ argocd PR 38: script that validates all manifests. 🔄 argocd PR 42: its workflow. A deliberate mistake made it fail, as it should
+   - ✅ argocd PR 39: project `applications` limits the four apps; synced and healthy
+   - 🔄 Daily OpenBao snapshots to `hp-worker-01` (chosen by the user "for now"). Needs the role `snapshot` in OpenBao, a first run and a restore test
+   - Next: Ruff for mathprep. The user must add its workflow
+   - Later: a project for the platform components; a copy of the snapshots outside the house
+5. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
    - No node advertises a GPU to Kubernetes. Fine-tuning needs one, in the homelab or rented.
 
 ## Gotchas
 - `math-coder` cannot run code, so every try costs a GitHub Actions run of one to two minutes. Regular expressions and refactoring take it the most tries.
 - sslip.io uses the first address it finds in a name: `math-pr-9.192.168.0.201` resolves to 9.192.168.0. Never put a dash or dot before a number there.
 - Install the tracer before DevUI starts. DevUI installs one without an exporter, and the first one wins.
-- The Claude token can push `.github/workflows` since 2026-12-28.
+- Claude's GitHub App cannot create or change `.github/workflows`; the user adds those files. That is on purpose: an agent should not change its own checks.
+- When etcd fails on all three control-plane nodes at once, it is the known Proxmox storage stall. The API comes back by itself after about two minutes.
+- Never name a test helper `fail`: it replaces `unittest.TestCase.fail`, and assertions such as `assertIn` then never fail.
 - `math-coder` uses the FreeLLMAPI chain `coder`, edited in the dashboard. `auto:smart` always picked the smartest model and only switches after an error: GLM 5.3 Flash spent 17 minutes and 55,000 tokens on one reply.
 - Free limits matter for agents: Groq refuses Qwen 3.8 27B requests above 1,000 output tokens a minute, and Gemini Flash Lite allows 20 requests a day.
 - After a reply breaks off (`Mid-stream error`), FreeLLMAPI does not rest the model, and the chat still prefers it. A new `x-session-id` header makes it choose again.
