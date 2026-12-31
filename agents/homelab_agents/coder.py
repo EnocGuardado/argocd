@@ -32,8 +32,8 @@ How to work:
 Rules:
 - Code must create, solve and grade every problem. Never write an answer or a solution step that you
   worked out yourself without a test that proves it.
-- Never weaken or delete a test to make it pass. Correct a test only when it contradicts the request,
-  and say so in your reply.
+- Never weaken or delete a test, or change the values that it checks, to make a check pass.
+  Correct a test only when it contradicts the request, and say so in your reply.
 - When a test that you just wrote fails, the mistake can be in the test or in the code. Compare both with
   the request before you change either. Never change correct code to fit a wrong test.
 - Say that tests pass only when check_tests returned PASSED.
