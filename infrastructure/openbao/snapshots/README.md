@@ -60,9 +60,16 @@ The last line should start with `Saved openbao-`. The PVC stays `Pending` until 
 
 A backup counts only once a restore has worked. Repeat this after every OpenBao upgrade, and at least every three months.
 
-The test runs in a container without a network, on a computer with Docker, so it cannot touch production.
+The test runs in a container without a network, on a computer with Docker, so it cannot touch production. Run the commands one at a time, because several ask for input.
 
-1. Copy the newest snapshot from `hp-worker-01`. It is in `/var/lib/local-path-provisioner/`, in the folder that ends with `_openbao_openbao-snapshots`, and only root can read it. Save it as `raft.snap` in an empty folder, and open a terminal there.
+1. Get the newest snapshot. On `hp-worker-01`, where only root can read it:
+
+   ```bash
+   sudo sh -c 'ls /var/lib/local-path-provisioner/*_openbao_openbao-snapshots/*.snap | tail -n 1'
+   sudo install -m 600 -o "$USER" <the path that this printed> ~/raft.snap
+   ```
+
+   Copy `raft.snap` with `scp` to an empty folder on the computer with Docker, delete it on the node, and open a terminal in that folder.
 
 2. Start an empty OpenBao of the same version as production:
 
@@ -76,18 +83,27 @@ The test runs in a container without a network, on a computer with Docker, so it
    docker exec -it bao-test sh
    ```
 
-3. In the container, set it up with a temporary key and load the snapshot. `-force` is needed because the snapshot has other keys:
+3. In the container, set it up with a temporary key. The first command prints a temporary key and token, and the second asks for that key:
 
    ```bash
-   bao operator init -key-shares=1 -key-threshold=1   # prints a temporary key and token
-   bao operator unseal                                # the temporary key
-   printf 'Token: '; read -rs BAO_TOKEN; export BAO_TOKEN   # the temporary token
+   bao operator init -key-shares=1 -key-threshold=1
+   bao operator unseal
+   ```
+
+4. Enter the temporary token, then load the snapshot. `-force` is needed because the snapshot has other keys. No output means that it worked:
+
+   ```bash
+   printf 'Token: '; read -rs BAO_TOKEN; export BAO_TOKEN
    bao operator raft snapshot restore -force /raft.snap
    ```
 
-4. The production keys apply now. Run `bao operator unseal` three times, each time with a different **production** share. `bao status` must then show `Sealed false`.
+5. The production keys apply now, and the temporary key and token no longer work. Run this three times, each time with a different **production** share, until it shows `Sealed false`:
 
-5. Check the content with a production admin token. This lists names, not values:
+   ```bash
+   bao operator unseal
+   ```
+
+6. Enter a production admin token, then check the content. This lists names, not values:
 
    ```bash
    printf 'Token: '; read -rs BAO_TOKEN; export BAO_TOKEN
@@ -95,23 +111,23 @@ The test runs in a container without a network, on a computer with Docker, so it
    exit
    ```
 
-6. Clean up, because the container now holds every secret:
+7. Clean up, because the container now holds every secret:
 
    ```bash
    docker rm -f -v bao-test && rm -f raft.snap
    ```
 
-7. Add a line to the table.
+8. Add a line to the table.
 
 | Date | Snapshot | Result |
 |---|---|---|
-| | | No test yet |
+| 2026-12-31 | `openbao-20261231T153212Z.snap` | Passed: unsealed with three production shares, and the entries under `secret/freellmapi` were there |
 
 ## Restore production
 
 Only when the data is lost or damaged. If OpenBao still works, take a snapshot first.
 
-1. Start OpenBao with an empty volume and initialize it, as in step 3 of the test. Skip this when the existing instance still runs.
+1. Start OpenBao with an empty volume and initialize it, as in step 3 of the test, then enter the temporary token. Skip this when the existing instance still runs.
 2. Copy the snapshot into the pod: `kubectl cp raft.snap openbao/openbao-restore-0:/tmp/raft.snap`
 3. Run `bao operator raft snapshot restore -force /tmp/raft.snap` in the pod, and unseal with three production shares.
 4. Delete `/tmp/raft.snap` in the pod.
