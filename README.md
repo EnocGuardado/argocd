@@ -433,6 +433,7 @@ The repository is organized into bootstrap configuration, production Application
 ├── clusters/
 │   └── production/
 │       ├── kustomization.yaml
+│       ├── applications-project.yaml
 │       ├── local-path-provisioner.yaml
 │       ├── openbao-certificates.yaml
 │       ├── openbao.yaml
@@ -501,6 +502,8 @@ The production root Kustomization declares the following child Applications:
 | `mathprep-previews` | Temporary copies of `mathprep` for open pull requests |
 
 Together with `production-root`, this represents fifteen Argo CD Applications, plus one per open `mathprep` pull request.
+
+`freellmapi`, `homelab-agents`, `llm-council` and `mathprep` belong to the Argo CD project `applications`. It limits them to this repository, their own namespaces and the kinds of resources that they use. To deploy a new kind of resource, add it to `clusters/production/applications-project.yaml` first. The previews have their own project, and the platform components still use `default`.
 
 Application health should be checked directly rather than assumed from repository configuration.
 
