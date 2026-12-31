@@ -48,8 +48,9 @@
    - ✅ mathprep PR 19 to 21: quadratics by factoring, their grading and their lesson, by the agent
    - ✅ argocd PR 40: files that the agent saves end with a newline
    - ✅ argocd PR 41: tell the agent when its last edit was not saved
-   - 🔄 Image tag update that deploys PR 36, 40, 41 and the quadratics unit
-   - 🔄 mathprep PR 22: README, by the agent: roadmap, what works today, how the app is built
+   - 🔄 argocd PR 44: image tag update that deploys PR 36, 40, 41 and the quadratics unit
+   - ✅ mathprep PR 22: README, by the agent: roadmap, what works today, how the app is built
+   - ✅ mathprep PR 23: fenced code blocks in lessons, by the agent
    - Decided by the user on 2026-12-30: the agent keeps testing through GitHub Actions. No place to run code in the cluster for now
    - Goal, from the user on 2026-12-30: `math-coder` does all of the work itself from simple prompts, and Claude is only the task master. Improve the agent when it repeats a mistake, instead of writing longer prompts
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
@@ -62,9 +63,9 @@
    - Not wanted: monitoring for the math app
    - Later: Kyverno in audit mode. Falco only if a need appears
 4. Gaps found in the review of both repositories, approved by the user on 2026-12-30
-   - ✅ argocd PR 38: script that validates all manifests. 🔄 argocd PR 42: its workflow. A deliberate mistake made it fail, as it should
+   - ✅ argocd PR 38: script that validates all manifests. ✅ argocd PR 42: its workflow. A deliberate mistake made it fail, as it should
    - ✅ argocd PR 39: project `applications` limits the four apps; synced and healthy
-   - 🔄 Daily OpenBao snapshots to `hp-worker-01` (chosen by the user "for now"). Needs the role `snapshot` in OpenBao, a first run and a restore test
+   - 🔄 argocd PR 43: daily OpenBao snapshots to `hp-worker-01` (chosen by the user "for now"). Needs the role `snapshot` in OpenBao, a first run and a restore test
    - Next: Ruff for mathprep. The user must add its workflow
    - Later: a project for the platform components; a copy of the snapshots outside the house
 5. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)

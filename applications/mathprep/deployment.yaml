@@ -45,7 +45,7 @@ spec:
       containers:
         - name: mathprep
           # Tag is the commit on mathprep main that built the image.
-          image: ghcr.io/enocguardado/mathprep:5c84694e1df8311c418d4036c29e342c155296ee
+          image: ghcr.io/enocguardado/mathprep:97b97e41636c85fb0e989843797a68df2bb1b42e
           imagePullPolicy: IfNotPresent
           env:
             - name: MATHPREP_DB
