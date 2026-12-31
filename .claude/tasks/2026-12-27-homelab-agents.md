@@ -51,6 +51,9 @@
    - ✅ argocd PR 44: image tag update that deploys PR 36, 40, 41 and the quadratics unit
    - ✅ mathprep PR 22: README, by the agent: roadmap, what works today, how the app is built
    - ✅ mathprep PR 23: fenced code blocks in lessons, by the agent
+   - ✅ argocd PR 46: the agent can read chosen lines, keeps the file name of a shortened linter report, and may not change test values to make a check pass
+   - 🔄 Image tag update that deploys argocd PR 46 and mathprep PR 24
+   - Next: the functions unit, by the agent
    - Decided by the user on 2026-12-30: the agent keeps testing through GitHub Actions. No place to run code in the cluster for now
    - Goal, from the user on 2026-12-30: `math-coder` does all of the work itself from simple prompts, and Claude is only the task master. Improve the agent when it repeats a mistake, instead of writing longer prompts
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
@@ -66,7 +69,7 @@
    - ✅ argocd PR 38: script that validates all manifests. ✅ argocd PR 42: its workflow. A deliberate mistake made it fail, as it should
    - ✅ argocd PR 39: project `applications` limits the four apps; synced and healthy
    - ✅ argocd PR 43: daily OpenBao snapshots to `hp-worker-01` (chosen by the user "for now"). First snapshot and restore test passed on 2026-12-31
-   - 🔄 Ruff for mathprep, on the branch `agent/ruff`: settings by the agent, workflow by the user, then the agent fixes the findings. Only `ruff check`: the agent cannot run the formatter
+   - ✅ mathprep PR 24: Ruff, with its findings fixed by the agent and the workflow added by the user. Only `ruff check`: the agent cannot run the formatter
    - Later: a project for the platform components; a copy of the snapshots outside the house
 5. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
    - No node advertises a GPU to Kubernetes. Fine-tuning needs one, in the homelab or rented.
@@ -84,6 +87,8 @@
 - Give `math-coder` one small task per chat. Large ones make it plan without saving anything.
 - Laguna XS answers in seconds but leaves out tool arguments. Say in the prompt that every call needs `branch`, with an example.
 - "Function ... succeeded" in the agent log only means that the tool returned. The reply can still say `Failed:`.
+- `ruff check --diff` shows only findings with a safe automatic fix. The others appear only as `file:line:col: code message`, so the agent has to look up the line.
+- The agent makes many small commits. Set the squash message in GitHub to the pull request title and description, or `main` lists them all.
 - GitHub only runs workflows from `.github/workflows`.
 - DevUI needs `DEVUI_AUTH_TOKEN` when it listens beyond localhost, and is a sample app: LAN only.
 - The first publish of a new GHCR package can fail with `denied` after pushing the layers; re-run the job.
