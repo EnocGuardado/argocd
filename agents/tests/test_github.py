@@ -40,6 +40,14 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(["README.md"], repository.list_files("main"))
         self.assertEqual("hello\n", repository.read_file("main", "README.md"))
 
+    def test_reads_a_range_of_lines(self):
+        repository = Repository("me/app", FakeGitHub(**{"a.py": "one\ntwo\nthree\nfour\n"}))
+
+        self.assertEqual("two\nthree\n", repository.read_file("main", "a.py", offset=2, limit=2))
+        self.assertEqual("four\n", repository.read_file("main", "a.py", offset=4))
+        with self.assertRaisesRegex(GitHubError, "has only 4 lines"):
+            repository.read_file("main", "a.py", offset=5)
+
     def test_identifies_the_code_of_a_branch_by_its_content(self):
         github = FakeGitHub()
         github.replies["/git/commits/abc123"] = {"sha": "abc123", "tree": {"sha": "tree1"}}
@@ -96,11 +104,25 @@ class WriteTest(unittest.TestCase):
                 self.repository.replace_text("agent/web", "a.py", old, "new", "msg")
         self.assertEqual([], self.github.writes)
 
+    def test_adds_a_missing_last_newline_when_the_new_text_is_already_there(self):
+        self.github.files["old.py"] = "x = 1"
+
+        self.repository.replace_text("agent/web", "old.py", "-x = 1", "x = 1\n", "style: end with a newline")
+
+        self.assertEqual(b"x = 1\n", base64.b64decode(self.github.writes[-1][2]["content"]))
+
     def test_says_when_an_edit_is_already_in_place(self):
         self.github.files["a.py"] = "x = 2\ny = 1\n"
 
         with self.assertRaisesRegex(GitHubError, "already contains the new text"):
             self.repository.replace_text("agent/web", "a.py", "x = 1", "x = 2", "fix: x")
+        self.assertEqual([], self.github.writes)
+
+    def test_a_missing_last_newline_does_not_hide_a_missed_edit(self):
+        self.github.files["old.py"] = "x = 2\ny = 1"
+
+        with self.assertRaisesRegex(GitHubError, "already contains the new text"):
+            self.repository.replace_text("agent/web", "old.py", "x = 1", "x = 2", "fix: x")
         self.assertEqual([], self.github.writes)
 
     def test_starts_a_branch_from_main(self):
@@ -179,6 +201,16 @@ class ResultsTest(unittest.TestCase):
         self.assertIn("FAILED", report)
         self.assertIn("AssertionError: 4 != 5", report)
         self.assertNotIn("start", report)
+
+    def test_names_the_file_when_the_start_of_its_diff_is_cut_off(self):
+        run = {"id": 5, "status": "completed", "conclusion": "failure"}
+        job = {"id": 9, "name": "lint", "conclusion": "failure"}
+        log = "--- a.py\n+++ a.py\n-import b\n--- b.py\n+++ b.py\n" + "-import c\n" * 1000 + "Would fix 2 errors.\n"
+
+        report = self.results(run, jobs=[job], log=log)
+
+        self.assertIn("b.py", report)
+        self.assertNotIn("a.py", report)
 
     def test_leaves_out_the_cleanup_after_the_failed_step(self):
         run = {"id": 5, "status": "completed", "conclusion": "failure"}

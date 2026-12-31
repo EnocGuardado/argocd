@@ -16,6 +16,7 @@ OWN_BRANCH = re.compile(r"agent/[a-z0-9][a-z0-9-]*")
 LOG_TAIL = 4000  # characters
 TOO_LONG = timedelta(minutes=4)  # a normal run takes about one
 PASSED_TEST = re.compile(r"^.* \.\.\. ok\n", re.MULTILINE)
+DIFF_FILE = re.compile(r"^--- (\S+)\n\+\+\+ ", re.MULTILINE)
 LOG_TIME = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ", re.MULTILINE)
 
 
@@ -51,7 +52,11 @@ def http_api(token: str, base_url: str = "https://api.github.com") -> Api:
 def _end_of_failure(log: str) -> str:
     """The end of the failed step, without passed tests and the cleanup that GitHub logs after it."""
     step = LOG_TIME.sub("", log.replace("\r\n", "\n")).split("\nPost job cleanup.")[0]
-    return PASSED_TEST.sub("", step)[-LOG_TAIL:]
+    report = PASSED_TEST.sub("", step)
+    cut, end = report[:-LOG_TAIL], report[-LOG_TAIL:]
+    # A linter shows its corrections as a diff, which is of no use without the name of the file.
+    files = DIFF_FILE.findall(cut)
+    return f"(Shortened. This may start inside the diff of {files[-1]}.)\n{end}" if files else end
 
 
 def _check_writable(branch: str, path: str = "") -> None:
@@ -83,8 +88,18 @@ class Repository:
         tree = self._api("GET", f"{self._root}/git/trees/{self._head(branch)}?recursive=1")["tree"]
         return [entry["path"] for entry in tree if entry["type"] == "blob"]
 
-    def read_file(self, branch: str, path: str) -> str:
-        return base64.b64decode(self._get_file(branch, path)["content"]).decode()
+    def read_file(self, branch: str, path: str, offset: int = 1, limit: int | None = None) -> str:
+        """Read a file, or `limit` lines of it from line `offset`, which counts from 1."""
+        text = base64.b64decode(self._get_file(branch, path)["content"]).decode()
+        if offset <= 1 and limit is None:
+            return text
+        # Not splitlines(): linters count only real line ends.
+        lines = text.removesuffix("\n").split("\n")
+        if offset > len(lines):
+            raise GitHubError(f"{path} has only {len(lines)} lines.")
+        start = max(offset, 1) - 1
+        end = len(lines) if limit is None else start + max(limit, 1)
+        return "".join(f"{line}\n" for line in lines[start:end])
 
     def save_file(self, branch: str, path: str, content: str, message: str) -> None:
         """Create or overwrite one file in one commit."""
@@ -104,6 +119,9 @@ class Repository:
         """Change one place in a file, so that the model need not resend all of it."""
         content = self.read_file(branch, path)
         count = content.count(old) if old else 0
+        if count == 0 and new.strip() and not content.endswith("\n") and content.endswith(new.rstrip("\n")):
+            # The edit only adds the last newline, which looks like no change to a model.
+            return self.save_file(branch, path, content, message)
         if count == 0 and new and new in content:
             raise GitHubError(f"The old text is not in {path}, but it already contains the new text. Was this edit made?")
         if count != 1:
