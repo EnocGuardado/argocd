@@ -63,6 +63,13 @@ class WriteTest(unittest.TestCase):
         self.assertNotIn("sha", created)
         self.assertEqual("old", updated["sha"])
 
+    def test_ends_every_file_with_a_newline(self):
+        for content, saved in [("x = 1", b"x = 1\n"), ("x = 1\n", b"x = 1\n"), ("", b"")]:
+            with self.subTest(content):
+                self.repository.save_file("agent/web", "new.py", content, "feat: add x")
+
+                self.assertEqual(saved, base64.b64decode(self.github.writes[-1][2]["content"]))
+
     def test_refuses_to_write_outside_its_own_branches(self):
         for branch in ["main", "feat/other", "agent/", "agent/../main"]:
             with self.subTest(branch), self.assertRaisesRegex(GitHubError, "agent/"):

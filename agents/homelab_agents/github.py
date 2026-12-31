@@ -89,6 +89,9 @@ class Repository:
     def save_file(self, branch: str, path: str, content: str, message: str) -> None:
         """Create or overwrite one file in one commit."""
         _check_writable(branch, path)
+        # Models often leave out the last newline.
+        if content and not content.endswith("\n"):
+            content += "\n"
         body = {"branch": branch, "message": message, "content": base64.b64encode(content.encode()).decode()}
         try:
             body["sha"] = self._get_file(branch, path)["sha"]
