@@ -4,6 +4,7 @@ import base64
 import json
 import re
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import quote
@@ -13,6 +14,7 @@ Api = Callable[..., Any]  # (method, path, body=None) -> decoded response
 
 OWN_BRANCH = re.compile(r"agent/[a-z0-9][a-z0-9-]*")
 LOG_TAIL = 4000  # characters
+TOO_LONG = timedelta(minutes=4)  # a normal run takes about one
 PASSED_TEST = re.compile(r"^.* \.\.\. ok\n", re.MULTILINE)
 LOG_TIME = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ", re.MULTILINE)
 
@@ -61,10 +63,11 @@ def _check_writable(branch: str, path: str = "") -> None:
 
 
 class Repository:
-    def __init__(self, name: str, api: Api) -> None:
+    def __init__(self, name: str, api: Api, now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> None:
         self._owner = name.split("/")[0]
         self._root = f"/repos/{name}"
         self._api = api
+        self._now = now
 
     def _head(self, branch: str) -> str:
         return self._api("GET", f"{self._root}/git/ref/heads/{quote(branch)}")["object"]["sha"]
@@ -128,6 +131,13 @@ class Repository:
         if not runs:
             return "NO RESULTS: no workflow has started for the newest commit."
         if any(run["status"] != "completed" for run in runs):
+            # A run that waits for a machine is "queued", which says nothing about the code.
+            started = [run.get("run_started_at") for run in runs if run["status"] == "in_progress"]
+            if any(time and self._now() - datetime.fromisoformat(time) > TOO_LONG for time in started):
+                return (
+                    f"RUNNING for more than {TOO_LONG.seconds // 60} minutes, which is far too long. The code or a test "
+                    "probably never ends. Look for a loop that cannot finish, fix it and check again."
+                )
             return "RUNNING: check again shortly."
         failed = [run for run in runs if run["conclusion"] != "success"]
         if not failed:
