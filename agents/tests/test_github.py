@@ -39,6 +39,12 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(["README.md"], repository.list_files("main"))
         self.assertEqual("hello\n", repository.read_file("main", "README.md"))
 
+    def test_identifies_the_code_of_a_branch_by_its_content(self):
+        github = FakeGitHub()
+        github.replies["/git/commits/abc123"] = {"sha": "abc123", "tree": {"sha": "tree1"}}
+
+        self.assertEqual("tree1", Repository("me/app", github).code_version("agent/web"))
+
 
 class WriteTest(unittest.TestCase):
     def setUp(self):

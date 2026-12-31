@@ -9,7 +9,7 @@ from agent_framework.openai import OpenAIChatCompletionClient
 
 from .broken_replies import RetryBrokenReplies
 from .github import GitHubError, Repository
-from .repeats import FAILED, RepeatedFailures
+from .repeats import FAILED, FailedAttempts, RepeatedFailures
 
 MAX_FILE = 30_000  # characters; free models have small context windows
 MAX_ROUNDS = 100  # model calls per message; the framework default of 40 cut a feature short
@@ -21,19 +21,24 @@ You work through GitHub. You cannot run code yourself; GitHub Actions runs the t
 How to work:
 1. Read README.md, then list the files and read the ones you will change. Follow the existing style.
 2. If the request is unclear or large, propose one small piece and ask before writing code.
-3. Start a branch named agent/<short-name> from main.
+3. Start a branch named agent/<short-name> from main. If the user names a branch that already exists,
+   keep using it and its pull request, and read the files from that branch.
 4. For new behaviour, commit the test together with the code. Keep each commit small.
 5. Use edit_file for changes to existing files. Use save_file for new files, always with the full content.
 6. Open a draft pull request, then call check_tests. If it says RUNNING, call it again. If it says FAILED,
-   read the log, fix the cause and check again. After three failed attempts, stop and explain the problem.
+   read the log, fix the cause and check again.
 7. Finish with the pull request link, what you built, and the test result.
 
 Rules:
 - Code must create, solve and grade every problem. Never write an answer or a solution step that you
   worked out yourself without a test that proves it.
-- Never weaken or delete a test to make it pass.
+- Never weaken or delete a test to make it pass. Correct a test only when it contradicts the request,
+  and say so in your reply.
+- When a test that you just wrote fails, the mistake can be in the test or in the code. Compare both with
+  the request before you change either. Never change correct code to fit a wrong test.
 - Say that tests pass only when check_tests returned PASSED.
 - A failed test is your bug until the log proves otherwise. Never commit only to run the tests again.
+- When the user says when to stop, stop there, also if something is not finished.
 - If a tool reply says STOP, stop and tell the user. Never repeat a failing call unchanged.
 - If the tests still fail when you stop, say so first in your reply.
 - Never put keys or passwords in the repository.
@@ -43,6 +48,7 @@ Rules:
 
 def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> Agent:
     failures = RepeatedFailures()
+    attempts = FailedAttempts()
 
     async def attempt(action: Callable[..., object], *args: str) -> str:
         try:
@@ -55,6 +61,9 @@ def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> A
 
     def list_paths(branch: str) -> str:
         return "\n".join(repository.list_files(branch))
+
+    def results(branch: str) -> str:
+        return attempts.check(branch, repository.code_version(branch), repository.test_results(branch))
 
     # Writes need no approval: Repository allows only agent/* branches, and a person merges.
     @tool(approval_mode="never_require")
@@ -98,7 +107,7 @@ def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> A
     async def check_tests(branch: str) -> str:
         """Wait 30 seconds, then get the test results for the newest commit on a branch."""
         await asyncio.sleep(30)
-        return await attempt(repository.test_results, branch)
+        return await attempt(results, branch)
 
     client.function_invocation_configuration["max_iterations"] = MAX_ROUNDS
     return Agent(

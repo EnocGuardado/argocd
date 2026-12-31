@@ -1,6 +1,6 @@
 import unittest
 
-from homelab_agents.repeats import RepeatedFailures
+from homelab_agents.repeats import ATTEMPTS, FailedAttempts, RepeatedFailures
 
 FAILED = "Failed: 404: Not Found"
 
@@ -34,6 +34,53 @@ class RepeatedFailuresTest(unittest.TestCase):
         replies = {self.failures.check(("check_tests", "agent/web"), "RUNNING") for _ in range(9)}
 
         self.assertEqual({"RUNNING"}, replies)
+
+
+class FailedAttemptsTest(unittest.TestCase):
+    LOG = "FAILED\n--- test\nAssertionError"
+
+    def setUp(self):
+        self.attempts = FailedAttempts()
+
+    def fail(self, code):
+        return self.attempts.check("agent/web", code, self.LOG)
+
+    def test_tells_the_agent_to_stop_after_too_many_failed_versions(self):
+        replies = [self.fail(f"version {n}") for n in range(ATTEMPTS)]
+
+        self.assertEqual([self.LOG] * (ATTEMPTS - 1), replies[:-1])
+        self.assertIn("STOP", replies[-1])
+
+    def test_allows_new_attempts_after_it_stopped(self):
+        for n in range(ATTEMPTS):
+            self.fail(f"version {n}")
+
+        self.assertEqual(self.LOG, self.fail("version after the user helped"))
+
+    def test_counts_a_version_once_however_often_it_is_checked(self):
+        self.assertEqual({self.LOG}, {self.fail("same") for _ in range(ATTEMPTS * 2)})
+
+    def test_says_when_the_agent_goes_back_to_a_version_that_failed(self):
+        self.fail("first")
+        self.fail("second")
+
+        reply = self.fail("first")
+
+        self.assertIn(self.LOG, reply)
+        self.assertIn("same code as attempt 1", reply)
+
+    def test_starts_again_when_the_tests_pass(self):
+        for n in range(ATTEMPTS - 1):
+            self.fail(f"version {n}")
+        self.assertEqual("PASSED", self.attempts.check("agent/web", "good", "PASSED"))
+
+        self.assertEqual(self.LOG, self.fail("a later change"))
+
+    def test_keeps_branches_apart(self):
+        for n in range(ATTEMPTS - 1):
+            self.fail(f"version {n}")
+
+        self.assertEqual(self.LOG, self.attempts.check("agent/other", "x", self.LOG))
 
 
 if __name__ == "__main__":
