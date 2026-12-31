@@ -43,7 +43,10 @@ class FailedAttempts:
             return results
         failed = self._failed.setdefault(branch, [])
         if failed and failed[-1] == version:
-            return results
+            return (
+                f"{results}\nNOTE: the code has not changed since the last check, so your last edit was not saved. "
+                "Change files with edit_file or save_file, and look for \"Done\" in the reply."
+            )
         if version in failed:
             results += (
                 f"\nNOTE: this is exactly the same code as attempt {failed.index(version) + 1}, which failed too. "

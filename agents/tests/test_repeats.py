@@ -58,7 +58,15 @@ class FailedAttemptsTest(unittest.TestCase):
         self.assertEqual(self.LOG, self.fail("version after the user helped"))
 
     def test_counts_a_version_once_however_often_it_is_checked(self):
-        self.assertEqual({self.LOG}, {self.fail("same") for _ in range(ATTEMPTS * 2)})
+        replies = [self.fail("same") for _ in range(ATTEMPTS * 2)]
+
+        self.assertFalse(any("STOP" in reply for reply in replies))
+
+    def test_says_when_nothing_changed_since_the_last_check(self):
+        first, second = self.fail("same"), self.fail("same")
+
+        self.assertEqual(self.LOG, first)
+        self.assertIn("has not changed", second)
 
     def test_says_when_the_agent_goes_back_to_a_version_that_failed(self):
         self.fail("first")
