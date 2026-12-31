@@ -1,5 +1,6 @@
 import base64
 import unittest
+from datetime import UTC, datetime
 
 from homelab_agents.github import GitHubError, Repository
 
@@ -143,6 +144,24 @@ class ResultsTest(unittest.TestCase):
         self.assertIn("PASSED", self.results({"id": 5, "status": "completed", "conclusion": "success"}))
         self.assertIn("RUNNING", self.results({"id": 5, "status": "in_progress", "conclusion": None}))
         self.assertIn("NO RESULTS", self.results())
+
+    def test_warns_when_the_tests_seem_to_hang(self):
+        for started, hangs in [("2026-12-31T10:01:00Z", False), ("2026-12-31T09:55:00Z", True)]:
+            with self.subTest(started):
+                github = FakeGitHub()
+                run = {"id": 5, "status": "in_progress", "conclusion": None, "run_started_at": started}
+                github.replies["/actions/runs?head_sha=abc123"] = {"workflow_runs": [run]}
+                now = datetime(2026, 12, 31, 10, 2, tzinfo=UTC)
+
+                report = Repository("me/app", github, now=lambda: now).test_results("agent/web")
+
+                self.assertTrue(report.startswith("RUNNING"))
+                self.assertEqual(hangs, "never ends" in report)
+
+    def test_does_not_call_a_run_that_waits_for_a_machine_hanging(self):
+        run = {"id": 5, "status": "queued", "conclusion": None, "run_started_at": "2020-01-01T00:00:00Z"}
+
+        self.assertEqual("RUNNING: check again shortly.", self.results(run))
 
     def test_shows_the_end_of_the_log_of_a_failed_job(self):
         run = {"id": 5, "status": "completed", "conclusion": "failure"}
