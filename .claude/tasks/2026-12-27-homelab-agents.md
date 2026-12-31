@@ -43,8 +43,9 @@
    - ✅ mathprep PR 16 to 18: systems of equations, their grading and their lesson, by the agent
    - ✅ argocd PR 33: clearer replies from the agent's tools
    - ✅ argocd PR 34: stop the agent after five failed versions, and tell it how to handle its own wrong tests
-   - 🔄 Image tag update that deploys PR 33, PR 34 and the systems of equations unit
-   - Next: factoring and quadratics
+   - ✅ argocd PR 35: image tag update that deploys PR 33, PR 34 and the systems of equations unit
+   - ✅ argocd PR 36: tell the agent when its tests seem to hang; not deployed yet
+   - 🔄 Factoring and quadratics. ✅ mathprep PR 19: the math. Then grading, lesson and menu
    - Decided by the user on 2026-12-30: the agent keeps testing through GitHub Actions. No place to run code in the cluster for now
    - Goal, from the user on 2026-12-30: `math-coder` does all of the work itself from simple prompts, and Claude is only the task master. Improve the agent when it repeats a mistake, instead of writing longer prompts
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
