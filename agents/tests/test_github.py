@@ -40,6 +40,14 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(["README.md"], repository.list_files("main"))
         self.assertEqual("hello\n", repository.read_file("main", "README.md"))
 
+    def test_reads_a_range_of_lines(self):
+        repository = Repository("me/app", FakeGitHub(**{"a.py": "one\ntwo\nthree\nfour\n"}))
+
+        self.assertEqual("two\nthree\n", repository.read_file("main", "a.py", offset=2, limit=2))
+        self.assertEqual("four\n", repository.read_file("main", "a.py", offset=4))
+        with self.assertRaisesRegex(GitHubError, "has only 4 lines"):
+            repository.read_file("main", "a.py", offset=5)
+
     def test_identifies_the_code_of_a_branch_by_its_content(self):
         github = FakeGitHub()
         github.replies["/git/commits/abc123"] = {"sha": "abc123", "tree": {"sha": "tree1"}}

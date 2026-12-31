@@ -88,8 +88,18 @@ class Repository:
         tree = self._api("GET", f"{self._root}/git/trees/{self._head(branch)}?recursive=1")["tree"]
         return [entry["path"] for entry in tree if entry["type"] == "blob"]
 
-    def read_file(self, branch: str, path: str) -> str:
-        return base64.b64decode(self._get_file(branch, path)["content"]).decode()
+    def read_file(self, branch: str, path: str, offset: int = 1, limit: int | None = None) -> str:
+        """Read a file, or `limit` lines of it from line `offset`, which counts from 1."""
+        text = base64.b64decode(self._get_file(branch, path)["content"]).decode()
+        if offset <= 1 and limit is None:
+            return text
+        # Not splitlines(): linters count only real line ends.
+        lines = text.removesuffix("\n").split("\n")
+        if offset > len(lines):
+            raise GitHubError(f"{path} has only {len(lines)} lines.")
+        start = max(offset, 1) - 1
+        end = len(lines) if limit is None else start + max(limit, 1)
+        return "".join(f"{line}\n" for line in lines[start:end])
 
     def save_file(self, branch: str, path: str, content: str, message: str) -> None:
         """Create or overwrite one file in one commit."""

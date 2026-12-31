@@ -50,7 +50,7 @@ def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> A
     failures = RepeatedFailures()
     attempts = FailedAttempts()
 
-    async def attempt(action: Callable[..., object], *args: str) -> str:
+    async def attempt(action: Callable[..., object], *args: str | int | None) -> str:
         try:
             result = await asyncio.to_thread(action, *args)
         except (GitHubError, OSError, ValueError) as error:
@@ -72,9 +72,14 @@ def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> A
         return await attempt(list_paths, branch)
 
     @tool(approval_mode="never_require")
-    async def read_file(branch: str, path: str) -> str:
-        """Read one text file."""
-        text = await attempt(repository.read_file, branch, path)
+    async def read_file(
+        branch: str,
+        path: str,
+        offset: Annotated[int, "First line to read, counted from 1."] = 1,
+        limit: Annotated[int | None, "Number of lines. Leave it out to read to the end."] = None,
+    ) -> str:
+        """Read one text file, or some of its lines, such as the line that a check names."""
+        text = await attempt(repository.read_file, branch, path, offset, limit)
         return text if len(text) <= MAX_FILE else f"{text[:MAX_FILE]}\n[cut: the file is longer]"
 
     @tool(approval_mode="never_require")
