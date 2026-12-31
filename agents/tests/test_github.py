@@ -82,6 +82,13 @@ class WriteTest(unittest.TestCase):
                 self.repository.replace_text("agent/web", "a.py", old, "new", "msg")
         self.assertEqual([], self.github.writes)
 
+    def test_says_when_an_edit_is_already_in_place(self):
+        self.github.files["a.py"] = "x = 2\ny = 1\n"
+
+        with self.assertRaisesRegex(GitHubError, "already contains the new text"):
+            self.repository.replace_text("agent/web", "a.py", "x = 1", "x = 2", "fix: x")
+        self.assertEqual([], self.github.writes)
+
     def test_starts_a_branch_from_main(self):
         self.repository.start_branch("agent/web")
 
@@ -151,6 +158,29 @@ class ResultsTest(unittest.TestCase):
 
         self.assertIn("\nAssertionError: 4 != 5", report)
         self.assertNotIn("git config", report)
+
+    def test_leaves_out_the_tests_that_passed(self):
+        run = {"id": 5, "status": "completed", "conclusion": "failure"}
+        job = {"id": 9, "name": "test", "conclusion": "failure"}
+        log = "test_a (tests.A.test_a) ... ok\ntest_b (tests.A.test_b) ... FAIL\nAssertionError: 4 != 5\n"
+
+        report = self.results(run, jobs=[job], log=log)
+
+        self.assertNotIn("test_a", report)
+        self.assertIn("test_b (tests.A.test_b) ... FAIL\nAssertionError: 4 != 5", report)
+
+    def test_shows_each_failed_job_once_and_the_tests_first(self):
+        github = FakeGitHub()
+        failure = {"status": "completed", "conclusion": "failure"}
+        github.replies["/actions/runs?head_sha=abc123"] = {"workflow_runs": [{"id": n, **failure} for n in (1, 2, 3)]}
+        # The tests run twice: for the push and for the pull request.
+        for number, name in [(1, "build"), (2, "test"), (3, "test")]:
+            github.replies[f"/actions/runs/{number}/jobs"] = {"jobs": [{"id": number, "name": name, **failure}]}
+            github.replies[f"/actions/jobs/{number}/logs"] = f"log of {name}\n"
+
+        report = Repository("me/app", github).test_results("agent/web")
+
+        self.assertEqual("FAILED\n--- test\nlog of test\n\n--- build\nlog of build\n", report)
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ Api = Callable[..., Any]  # (method, path, body=None) -> decoded response
 
 OWN_BRANCH = re.compile(r"agent/[a-z0-9][a-z0-9-]*")
 LOG_TAIL = 4000  # characters
+PASSED_TEST = re.compile(r"^.* \.\.\. ok\n", re.MULTILINE)
 LOG_TIME = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ", re.MULTILINE)
 
 
@@ -46,8 +47,9 @@ def http_api(token: str, base_url: str = "https://api.github.com") -> Api:
 
 
 def _end_of_failure(log: str) -> str:
-    """The end of the failed step, without the cleanup that GitHub logs after it."""
-    return LOG_TIME.sub("", log).split("\nPost job cleanup.")[0][-LOG_TAIL:]
+    """The end of the failed step, without passed tests and the cleanup that GitHub logs after it."""
+    step = LOG_TIME.sub("", log.replace("\r\n", "\n")).split("\nPost job cleanup.")[0]
+    return PASSED_TEST.sub("", step)[-LOG_TAIL:]
 
 
 def _check_writable(branch: str, path: str = "") -> None:
@@ -92,6 +94,8 @@ class Repository:
         """Change one place in a file, so that the model need not resend all of it."""
         content = self.read_file(branch, path)
         count = content.count(old) if old else 0
+        if count == 0 and new and new in content:
+            raise GitHubError(f"The old text is not in {path}, but it already contains the new text. Was this edit made?")
         if count != 1:
             raise GitHubError(f"The old text was found {count} times in {path}; it must match exactly once.")
         self.save_file(branch, path, content.replace(old, new), message)
@@ -124,10 +128,14 @@ class Repository:
         failed = [run for run in runs if run["conclusion"] != "success"]
         if not failed:
             return "PASSED"
-        report = ["FAILED"]
+        jobs = {}
         for run in failed:
             for job in self._api("GET", f"{self._root}/actions/runs/{run['id']}/jobs")["jobs"]:
                 if job["conclusion"] != "success":
-                    log = self._api("GET", f"{self._root}/actions/jobs/{job['id']}/logs")
-                    report.append(f"--- {job['name']}\n{_end_of_failure(log)}")
+                    # The same tests run for the push and for the pull request; one log is enough.
+                    jobs.setdefault(job["name"], job["id"])
+        report = ["FAILED"]
+        for name in sorted(jobs, key=lambda name: name != "test"):  # the tests say most about the cause
+            log = self._api("GET", f"{self._root}/actions/jobs/{jobs[name]}/logs")
+            report.append(f"--- {name}\n{_end_of_failure(log)}")
         return "\n".join(report)
