@@ -82,6 +82,13 @@ class WriteTest(unittest.TestCase):
                 self.repository.replace_text("agent/web", "a.py", old, "new", "msg")
         self.assertEqual([], self.github.writes)
 
+    def test_says_when_an_edit_is_already_in_place(self):
+        self.github.files["a.py"] = "x = 2\ny = 1\n"
+
+        with self.assertRaisesRegex(GitHubError, "already contains the new text"):
+            self.repository.replace_text("agent/web", "a.py", "x = 1", "x = 2", "fix: x")
+        self.assertEqual([], self.github.writes)
+
     def test_starts_a_branch_from_main(self):
         self.repository.start_branch("agent/web")
 

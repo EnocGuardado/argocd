@@ -92,6 +92,8 @@ class Repository:
         """Change one place in a file, so that the model need not resend all of it."""
         content = self.read_file(branch, path)
         count = content.count(old) if old else 0
+        if count == 0 and new and new in content:
+            raise GitHubError(f"The old text is not in {path}, but it already contains the new text. Was this edit made?")
         if count != 1:
             raise GitHubError(f"The old text was found {count} times in {path}; it must match exactly once.")
         self.save_file(branch, path, content.replace(old, new), message)
