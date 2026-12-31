@@ -1,0 +1,42 @@
+# Limits what the application workloads can deploy, and where. The platform
+# components, which need cluster-wide resources, are not part of this project.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: applications
+  namespace: argocd
+  annotations:
+    # The Applications below refer to this project, so it must exist first.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Application workloads, limited to their own namespaces
+  sourceRepos:
+    - https://github.com/EnocGuardado/argocd.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: freellmapi
+    - server: https://kubernetes.default.svc
+      namespace: homelab-agents
+    - server: https://kubernetes.default.svc
+      namespace: llm-council
+    - server: https://kubernetes.default.svc
+      namespace: mathprep
+  # For the CreateNamespace sync option.
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: PersistentVolumeClaim
+    - group: ""
+      kind: Service
+    - group: apps
+      kind: Deployment
+    - group: cert-manager.io
+      kind: Certificate
+    - group: cert-manager.io
+      kind: Issuer
+    - group: external-secrets.io
+      kind: ExternalSecret
+    - group: traefik.io
+      kind: IngressRoute
