@@ -37,8 +37,14 @@
    - ✅ argocd PR 30: image tag update that deploys the inequalities unit
    - Later: the AI tutor (needs a FreeLLMAPI key)
    - ✅ argocd PR 31: connector, an MCP server that lets Claude start, check and stop one `math-coder` task at a time, when the user asks
-   - 🔄 Deploy the connector at https://coder.192.168.0.201.sslip.io/mcp. Its password is in OpenBao: `freellmapi/coder-connector`, property `password`
-   - Next: a relay on the user's machine that adds the password, because Claude's container cannot reach the LAN
+   - ✅ argocd PR 32: connector deployed at https://coder.192.168.0.201.sslip.io/mcp. Its password is in OpenBao: `freellmapi/coder-connector`, property `password`
+   - ✅ Relay container `coder-relay` in the user's `start-agent.sh`: it adds the password, and Claude never sees it
+   - ✅ mathprep PR 15: comma spacing in the unit menu, the first task sent through the connector
+   - mathprep PR 16 to 18: systems of equations, their grading and their lesson, by the agent
+   - 🔄 argocd PR 33: clearer replies from the agent's tools
+   - 🔄 Stop the agent after five failed versions, and tell it how to handle its own wrong tests
+   - Next: image tag update for both, and for mathprep. Then factoring and quadratics
+   - Goal, from the user on 2026-12-30: `math-coder` does all of the work itself from simple prompts, and Claude is only the task master. Improve the agent when it repeats a mistake, instead of writing longer prompts
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
 3. Pipeline, in the order agreed with the user on 2026-12-28
    - ✅ `main` is protected in both repositories. mathprep needs 0 approvals, because the agent uses the owner's account and GitHub forbids approving your own pull request
@@ -52,6 +58,7 @@
    - No node advertises a GPU to Kubernetes. Fine-tuning needs one, in the homelab or rented.
 
 ## Gotchas
+- `math-coder` cannot run code, so every try costs a GitHub Actions run of one to two minutes. Regular expressions and refactoring take it the most tries.
 - sslip.io uses the first address it finds in a name: `math-pr-9.192.168.0.201` resolves to 9.192.168.0. Never put a dash or dot before a number there.
 - Install the tracer before DevUI starts. DevUI installs one without an exporter, and the first one wins.
 - The Claude token can push `.github/workflows` since 2026-12-28.
