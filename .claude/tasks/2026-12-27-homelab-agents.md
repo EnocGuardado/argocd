@@ -40,10 +40,12 @@
    - ✅ argocd PR 32: connector deployed at https://coder.192.168.0.201.sslip.io/mcp. Its password is in OpenBao: `freellmapi/coder-connector`, property `password`
    - ✅ Relay container `coder-relay` in the user's `start-agent.sh`: it adds the password, and Claude never sees it
    - ✅ mathprep PR 15: comma spacing in the unit menu, the first task sent through the connector
-   - mathprep PR 16 to 18: systems of equations, their grading and their lesson, by the agent
-   - 🔄 argocd PR 33: clearer replies from the agent's tools
-   - 🔄 Stop the agent after five failed versions, and tell it how to handle its own wrong tests
-   - Next: image tag update for both, and for mathprep. Then factoring and quadratics
+   - ✅ mathprep PR 16 to 18: systems of equations, their grading and their lesson, by the agent
+   - ✅ argocd PR 33: clearer replies from the agent's tools
+   - ✅ argocd PR 34: stop the agent after five failed versions, and tell it how to handle its own wrong tests
+   - 🔄 Image tag update that deploys PR 33, PR 34 and the systems of equations unit
+   - Next: factoring and quadratics
+   - Decided by the user on 2026-12-30: the agent keeps testing through GitHub Actions. No place to run code in the cluster for now
    - Goal, from the user on 2026-12-30: `math-coder` does all of the work itself from simple prompts, and Claude is only the task master. Improve the agent when it repeats a mistake, instead of writing longer prompts
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
 3. Pipeline, in the order agreed with the user on 2026-12-28
