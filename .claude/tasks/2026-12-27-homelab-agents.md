@@ -36,7 +36,9 @@
    - ✅ mathprep PR 14: unit menu, by the agent
    - ✅ argocd PR 30: image tag update that deploys the inequalities unit
    - Later: the AI tutor (needs a FreeLLMAPI key)
-   - 🔄 Connector: an MCP server that lets Claude start, check and stop one `math-coder` task at a time, when the user asks. Next: its Deployment with the new image tag, and a relay on the user's machine, because Claude's container cannot reach the LAN
+   - ✅ argocd PR 31: connector, an MCP server that lets Claude start, check and stop one `math-coder` task at a time, when the user asks
+   - 🔄 Deploy the connector at https://coder.192.168.0.201.sslip.io/mcp. Its password is in OpenBao: `freellmapi/coder-connector`, property `password`
+   - Next: a relay on the user's machine that adds the password, because Claude's container cannot reach the LAN
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
 3. Pipeline, in the order agreed with the user on 2026-12-28
    - ✅ `main` is protected in both repositories. mathprep needs 0 approvals, because the agent uses the owner's account and GitHub forbids approving your own pull request

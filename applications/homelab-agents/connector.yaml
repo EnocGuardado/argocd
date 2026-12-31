@@ -1,0 +1,174 @@
+# Lets Claude start, check and stop math-coder tasks. See agents/README.md.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: coder-connector
+  namespace: homelab-agents
+spec:
+  refreshInterval: 1m
+  secretStoreRef:
+    name: freellmapi-openbao
+    kind: ClusterSecretStore
+  target:
+    name: coder-connector
+    creationPolicy: Owner
+  data:
+    - secretKey: DEVUI_AUTH_TOKEN
+      remoteRef:
+        key: freellmapi/homelab-agents
+        property: devui_token
+    # Separate path, so that adding it cannot overwrite the keys of the agents.
+    - secretKey: CONNECTOR_PASSWORD
+      remoteRef:
+        key: freellmapi/coder-connector
+        property: password
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coder-connector
+  namespace: homelab-agents
+spec:
+  # It remembers the running task, so there must never be two.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: coder-connector
+  template:
+    metadata:
+      labels:
+        app: coder-connector
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        workload-class: ai
+      affinity:
+        nodeAffinity:
+          # The most reliable HP node; the others reboot on disk failures.
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - hp-worker-01
+      containers:
+        - name: coder-connector
+          # Tag is the commit on main that built the image.
+          image: ghcr.io/enocguardado/homelab-agents:2fb90613e475f93f5b6bc0116c5214f6599cb465
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "homelab_agents.connector"]
+          env:
+            - name: DEVUI_URL
+              value: http://homelab-agents.homelab-agents.svc.cluster.local:8080
+            - name: CONNECTOR_HOST
+              value: coder.192.168.0.201.sslip.io
+          envFrom:
+            - secretRef:
+                name: coder-connector
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 10m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 100Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: coder-connector
+  namespace: homelab-agents
+spec:
+  type: ClusterIP
+  selector:
+    app: coder-connector
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: coder-connector-server
+  namespace: homelab-agents
+spec:
+  secretName: coder-connector-tls
+  duration: 2160h
+  renewBefore: 360h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  dnsNames:
+    - coder.192.168.0.201.sslip.io
+  usages:
+    - digital signature
+    - key encipherment
+    - server auth
+  issuerRef:
+    name: homelab-agents-ca-issuer
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: coder-connector
+  namespace: homelab-agents
+spec:
+  entryPoints:
+    - websecure
+  ingressClassName: traefik
+  routes:
+    - match: Host(`coder.192.168.0.201.sslip.io`)
+      kind: Rule
+      services:
+        - name: coder-connector
+          port: 8080
+  tls:
+    secretName: coder-connector-tls
