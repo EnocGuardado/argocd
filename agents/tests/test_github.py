@@ -180,6 +180,16 @@ class ResultsTest(unittest.TestCase):
         self.assertIn("AssertionError: 4 != 5", report)
         self.assertNotIn("start", report)
 
+    def test_names_the_file_when_the_start_of_its_diff_is_cut_off(self):
+        run = {"id": 5, "status": "completed", "conclusion": "failure"}
+        job = {"id": 9, "name": "lint", "conclusion": "failure"}
+        log = "--- a.py\n+++ a.py\n-import b\n--- b.py\n+++ b.py\n" + "-import c\n" * 1000 + "Would fix 2 errors.\n"
+
+        report = self.results(run, jobs=[job], log=log)
+
+        self.assertIn("b.py", report)
+        self.assertNotIn("a.py", report)
+
     def test_leaves_out_the_cleanup_after_the_failed_step(self):
         run = {"id": 5, "status": "completed", "conclusion": "failure"}
         job = {"id": 9, "name": "test", "conclusion": "failure"}

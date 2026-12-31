@@ -16,6 +16,7 @@ OWN_BRANCH = re.compile(r"agent/[a-z0-9][a-z0-9-]*")
 LOG_TAIL = 4000  # characters
 TOO_LONG = timedelta(minutes=4)  # a normal run takes about one
 PASSED_TEST = re.compile(r"^.* \.\.\. ok\n", re.MULTILINE)
+DIFF_FILE = re.compile(r"^--- (\S+)\n\+\+\+ ", re.MULTILINE)
 LOG_TIME = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ", re.MULTILINE)
 
 
@@ -51,7 +52,11 @@ def http_api(token: str, base_url: str = "https://api.github.com") -> Api:
 def _end_of_failure(log: str) -> str:
     """The end of the failed step, without passed tests and the cleanup that GitHub logs after it."""
     step = LOG_TIME.sub("", log.replace("\r\n", "\n")).split("\nPost job cleanup.")[0]
-    return PASSED_TEST.sub("", step)[-LOG_TAIL:]
+    report = PASSED_TEST.sub("", step)
+    cut, end = report[:-LOG_TAIL], report[-LOG_TAIL:]
+    # A linter shows its corrections as a diff, which is of no use without the name of the file.
+    files = DIFF_FILE.findall(cut)
+    return f"(Shortened. This may start inside the diff of {files[-1]}.)\n{end}" if files else end
 
 
 def _check_writable(branch: str, path: str = "") -> None:
