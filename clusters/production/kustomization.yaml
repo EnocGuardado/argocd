@@ -8,6 +8,7 @@ resources:
   - openbao.yaml
   - openbao-restore.yaml
   - openbao-restore-network-policy.yaml
+  - openbao-snapshots.yaml
   - external-secrets.yaml
   - external-secrets-token-rbac.yaml
   - openbao-secret-store.yaml
