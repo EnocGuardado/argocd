@@ -11,5 +11,6 @@ resources:
   - etcd-monitoring.yaml
   - homelab-etcd-recording-rules.yaml
   - homelab-etcd-alerts.yaml
+  - homelab-openbao-alerts.yaml
   - claude-prometheus-reader-rbac.yaml
   - grafana-homelab-dashboard.yaml

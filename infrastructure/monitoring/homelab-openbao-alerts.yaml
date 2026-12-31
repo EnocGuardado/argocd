@@ -1,0 +1,28 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: homelab-openbao-alerts
+  namespace: monitoring
+  labels:
+    app: kube-prometheus-stack
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: openbao-alerts.rules
+      interval: 1m
+      rules:
+        # The second part keeps this alert working when the job never succeeded
+        # or no longer exists.
+        - alert: OpenBaoSnapshotMissing
+          expr: >-
+            time() - kube_cronjob_status_last_successful_time{namespace="openbao",cronjob="openbao-snapshot"} > 36 * 3600
+            or
+            absent(kube_cronjob_status_last_successful_time{namespace="openbao",cronjob="openbao-snapshot"})
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: OpenBao has no recent snapshot
+            description: >-
+              The openbao-snapshot job runs daily, but has not succeeded for more
+              than 36 hours. Check the jobs in the openbao namespace.

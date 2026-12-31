@@ -187,7 +187,7 @@ On December 27, 2026, External Secrets Operator was switched to the restored ins
 
 Despite its name, `openbao-restore` is the production instance. Do not remove it as a leftover restore test. The retired release's PVC is still present.
 
-The `openbao-ingress` NetworkPolicy selects the server pods of both releases and allows ingress on port 8200 only from External Secrets Operator pods. The `openbao-restore-isolate` policy has no allow rules, but NetworkPolicies are additive, so it does not block the traffic that `openbao-ingress` allows.
+The `openbao-ingress` NetworkPolicy selects the server pods of both releases and allows ingress on port 8200 from External Secrets Operator pods. `openbao-from-snapshot` adds the snapshot job; nothing else gets in. The `openbao-restore-isolate` policy has no allow rules, but NetworkPolicies are additive, so it does not block the traffic that `openbao-ingress` allows.
 
 TLS certificates are managed through cert-manager using the OpenBao internal CA.
 
@@ -208,7 +208,7 @@ Operational recovery procedures cover:
 
 Never run `bao operator init` against an existing initialized production instance.
 
-Raft snapshots should be stored independently of the OpenBao PVC and periodically tested through restoration.
+A daily job saves a Raft snapshot to `hp-worker-01`, away from the OpenBao PVC, and keeps the newest 30. See [OpenBao snapshots](infrastructure/openbao/snapshots/README.md) for the setup, the restore test and the recovery steps.
 
 ### External Secrets Operator
 
@@ -439,6 +439,7 @@ The repository is organized into bootstrap configuration, production Application
 │       ├── openbao.yaml
 │       ├── openbao-restore.yaml
 │       ├── openbao-restore-network-policy.yaml
+│       ├── openbao-snapshots.yaml
 │       ├── external-secrets.yaml
 │       ├── external-secrets-token-rbac.yaml
 │       ├── openbao-secret-store.yaml
@@ -461,9 +462,9 @@ The repository is organized into bootstrap configuration, production Application
 │       ├── freellmapi-policy.hcl
 │       ├── values.yaml
 │       ├── restore-values.yaml
-│       └── certificates/
-│           ├── certificates.yaml
-│           └── kustomization.yaml
+│       ├── snapshot-policy.hcl
+│       ├── certificates/
+│       └── snapshots/
 ├── agents/
 │   ├── homelab_agents/
 │   └── tests/
@@ -493,6 +494,7 @@ The production root Kustomization declares the following child Applications:
 | `openbao-certificates` | OpenBao TLS certificates |
 | `openbao` | Retired OpenBao release, scaled to zero |
 | `openbao-restore` | Active OpenBao release |
+| `openbao-snapshots` | Daily OpenBao snapshots |
 | `external-secrets` | External Secrets Operator |
 | `openbao-secret-store` | OpenBao/ESO integration |
 | `monitoring` | Prometheus and Grafana stack |
@@ -503,7 +505,7 @@ The production root Kustomization declares the following child Applications:
 | `mathprep` | Personal math tutor |
 | `mathprep-previews` | Temporary copies of `mathprep` for open pull requests |
 
-Together with `production-root`, this represents fifteen Argo CD Applications, plus one per open `mathprep` pull request.
+Together with `production-root`, this represents seventeen Argo CD Applications, plus one per open `mathprep` pull request.
 
 `freellmapi`, `homelab-agents`, `llm-council` and `mathprep` belong to the Argo CD project `applications`. It limits them to this repository, their own namespaces and the kinds of resources that they use. To deploy a new kind of resource, add it to `clusters/production/applications-project.yaml` first. The previews have their own project, and the platform components still use `default`.
 
@@ -631,8 +633,8 @@ The project is intended to provide a zero-cost or near-zero-cost, open-source pl
 ### Phase 2 — OpenBao Recovery and Resilience
 
 - Maintain reliable OpenBao operation on `rke2-worker-01`.
-- Establish recurring Raft snapshots.
-- Test backup restoration and document recovery procedures.
+- Test the restoration of a Raft snapshot every three months.
+- Copy the snapshots to a place outside the house.
 - Verify Shamir unsealing procedures.
 - Verify ESO SecretStore and ExternalSecret synchronization.
 - Evaluate a future multi-replica OpenBao deployment.

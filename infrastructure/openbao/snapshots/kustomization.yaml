@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: openbao
+
+resources:
+  - serviceaccount.yaml
+  - pvc.yaml
+  - network-policy.yaml
+  - cronjob.yaml
+
+configMapGenerator:
+  - name: openbao-snapshot
+    files:
+      - snapshot.sh
+
+generatorOptions:
+  # Every run reads the script again, so a new name per version is not needed.
+  disableNameSuffixHash: true
