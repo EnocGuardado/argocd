@@ -31,7 +31,7 @@ from homelab_agents.coder import build_coder
 from homelab_agents.retries import RETRIES
 
 broken_replies.WAIT = 0
-script, sessions = [], []
+script, sessions, requests = [], [], []
 
 
 def chunk(delta, finish=None):
@@ -44,8 +44,11 @@ def text(content, finish=None):
 
 
 STALL = {"error": {"message": "stream stalled", "type": "stream_error"}}
-CALL = chunk({"role": "assistant", "tool_calls": [{"index": 0, "id": "call_1", "type": "function", "function": {
-    "name": "start_branch", "arguments": json.dumps({"branch": "agent/x"})}}]}, "tool_calls")
+
+
+def call(arguments):
+    return chunk({"role": "assistant", "tool_calls": [{"index": 0, "id": "call_1", "type": "function", "function": {
+        "name": "start_branch", "arguments": json.dumps(arguments)}}]}, "tool_calls")
 
 
 class FreeLLMAPI(BaseHTTPRequestHandler):
@@ -57,7 +60,7 @@ class FreeLLMAPI(BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
-        self.rfile.read(int(self.headers["Content-Length"]))
+        requests.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
         sessions.append(self.headers.get("x-session-id"))
         reply = script.pop(0)
         self.close_connection = True
@@ -107,7 +110,7 @@ async def run(*replies):
 
 async def main():
     shown, branches, used = await run(
-        [text("half"), STALL], [CALL], [text("half"), "DROP"], [text("All done", "stop")])
+        [text("half"), STALL], [call({"branch": "agent/x"})], [text("half"), "DROP"], [text("All done", "stop")])
     assert shown == "All done", f"a broken reply is shown: {shown!r}"
     assert branches == ["agent/x"], f"the tool ran {len(branches)} times"
     first, second, third, fourth = used
@@ -119,6 +122,11 @@ async def main():
     shown, _, used = await run(413, [text("unexpected", "stop")])
     assert len(used) == 1 and "refused" in shown, f"{len(used)} calls: {shown!r}"
     print("math-coder repeats broken replies only")
+
+    await run([call({})], [text("All done", "stop")])
+    reply = str(requests[-1]["messages"][-1]["content"])
+    assert "Field required" in reply, f"the reply does not name the missing argument: {reply!r}"
+    print("math-coder learns which argument is missing")
 
 
 asyncio.run(main())

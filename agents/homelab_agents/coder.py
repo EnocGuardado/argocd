@@ -119,6 +119,8 @@ def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> A
         return await attempt(results, branch)
 
     client.function_invocation_configuration["max_iterations"] = MAX_ROUNDS
+    # Without this, a call with a missing argument only gets "Argument parsing failed", not which one.
+    client.function_invocation_configuration["include_detailed_errors"] = True
     return Agent(
         name="math-coder",
         description="Develops the mathprep app through draft pull requests",
