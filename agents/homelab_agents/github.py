@@ -14,6 +14,8 @@ Api = Callable[..., Any]  # (method, path, body=None) -> decoded response
 
 OWN_BRANCH = re.compile(r"agent/[a-z0-9][a-z0-9-]*")
 LOG_TAIL = 4000  # characters
+NO_RESULTS = "NO RESULTS: no workflow has started for the newest commit."
+RUNNING = "RUNNING: check again shortly."
 TOO_LONG = timedelta(minutes=4)  # a normal run takes about one
 # Free models forget points of a long request, and then report them as done. This comes at the moment they would finish.
 COMPARE = (
@@ -177,7 +179,7 @@ class Repository:
         """Summarise GitHub Actions for the newest commit, with the end of each failed log."""
         runs = self._api("GET", f"{self._root}/actions/runs?head_sha={self._head(branch)}")["workflow_runs"]
         if not runs:
-            return "NO RESULTS: no workflow has started for the newest commit."
+            return NO_RESULTS
         if any(run["status"] != "completed" for run in runs):
             # A run that waits for a machine is "queued", which says nothing about the code.
             started = [run.get("run_started_at") for run in runs if run["status"] == "in_progress"]
@@ -186,7 +188,7 @@ class Repository:
                     f"RUNNING for more than {TOO_LONG.seconds // 60} minutes, which is far too long. The code or a test "
                     "probably never ends. Look for a loop that cannot finish, fix it and check again."
                 )
-            return "RUNNING: check again shortly."
+            return RUNNING
         failed = [run for run in runs if run["conclusion"] != "success"]
         if not failed:
             return f"PASSED{self._untested(branch)}{COMPARE}"
