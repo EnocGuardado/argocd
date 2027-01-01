@@ -63,14 +63,14 @@
    - ✅ mathprep PR 26 and 27: functions unit, level 1 (evaluate) and level 2 (compose), by the agent. They replace PR 25, which was closed
    - ✅ mathprep PR 28 to 30: level 3 (inverse) of the functions unit, its grading and its lesson, by the agent
    - ✅ argocd PR 55: image tag update that deploys the functions unit (mathprep PR 26 to 30)
-   - 🔄 Unit "rational and radical equations": ✅ level 1 (x in the denominator), mathprep PR 31. Next: level 2 (x under a square root), level 3 (a false solution to rule out), grading, lesson and menu. Polynomial equations become their own unit, because they have several answers
+   - 🔄 Unit "rational and radical equations": ✅ mathprep PR 31 to 33: level 1 (x in the denominator), level 2 (x under a square root), level 3 (a false solution to rule out). Paused until section 6, step 3. Then: grading, lesson and menu. Small leftover: `RadicalBothSides` still checks `len(roots) != 2`, which can never fail. Polynomial equations become their own unit, because they have several answers
    - ✅ argocd PR 56: the agent compares its work with every point of the request when the checks pass, and its pull request texts describe the whole branch. Reason: it reported skipped points as done on mathprep PR 29 and 31
-   - 🔄 Image tag update that deploys PR 56
+   - ✅ argocd PR 57: image tag update that deploys PR 56
    - Decided by the user on 2026-12-30: the agent keeps testing through GitHub Actions. No place to run code in the cluster for now
    - Goal, from the user on 2026-12-30: `math-coder` does all of the work itself from simple prompts, and Claude is only the task master. Improve the agent when it repeats a mistake, instead of writing longer prompts
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
 3. Pipeline, in the order agreed with the user on 2026-12-28
-   - ✅ `main` is protected in both repositories. mathprep needs 0 approvals, because the agent uses the owner's account and GitHub forbids approving your own pull request
+   - ✅ `main` is protected in both repositories. mathprep requires 1 approval too. The user bypasses it there, because the agent still uses the owner's account and GitHub forbids approving your own pull request. The GitHub App in section 6 fixes this
    - ✅ argocd PR 17 and mathprep PR 8: TruffleHog, zizmor and Trivy
    - ✅ argocd PR 18 and mathprep PR 9: previews per pull request on the HP nodes, instead of a staging cluster
    - ✅ argocd PR 19: logs and traces in Grafana (Loki, Tempo, OpenTelemetry collector), at the user's request
@@ -86,6 +86,13 @@
    - Later: a project for the platform components; a copy of the snapshots outside the house
 5. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
    - No node advertises a GPU to Kubernetes. Fine-tuning needs one, in the homelab or rented.
+6. Agents that can work without Claude, approved by the user on 2027-01-01. `math-coder` gets no new tasks before step 3 is done
+   - Fixed rules: only the user merges, and only the user approves changes to agent instructions. Roadmaps and decisions live in Git. Models always come through FreeLLMAPI's routing, never one pinned model
+   - 🔄 Step 1: a GitHub App for `math-coder`, so that the user can approve its pull requests. Code: read the token from a file for every request. Manifests: External Secrets creates a new token every 30 minutes from the key in OpenBao. Then the old personal token is revoked
+   - Step 2: `check_tests` waits for the result itself, each call logs the routed model and its tokens, and a review round cannot overwrite the title of a pull request
+   - Step 3: a reviewer agent with read-only access, tested on the mistakes that Claude found in mathprep PR 29 to 33. Claude keeps reviewing until it catches enough
+   - Step 4: a shared agent template and one folder per project, with the instructions outside the image. A small second project shows what is really shared
+   - Step 5: planning and roadmaps by an agent
 
 ## Gotchas
 - `math-coder` cannot run code, so every try costs a GitHub Actions run of one to two minutes. Regular expressions and refactoring take it the most tries.
