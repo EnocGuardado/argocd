@@ -1,0 +1,60 @@
+# GitHub access for math-coder. External Secrets signs in as the GitHub App and
+# stores only a short-lived token for the agent, which never gets the private key.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: math-coder-github-app
+  namespace: homelab-agents
+spec:
+  refreshInterval: 1m
+  secretStoreRef:
+    name: freellmapi-openbao
+    kind: ClusterSecretStore
+  target:
+    name: math-coder-github-app
+    creationPolicy: Owner
+  data:
+    - secretKey: private_key
+      remoteRef:
+        key: freellmapi/math-coder-github-app
+        property: private_key
+---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: GithubAccessToken
+metadata:
+  name: math-coder
+  namespace: homelab-agents
+spec:
+  # The two IDs are not secret.
+  appID: "6501346"
+  installID: "200351718"
+  # The token stays this limited, even if the App gets more access later.
+  repositories:
+    - mathprep
+  permissions:
+    actions: read
+    contents: write
+    pull_requests: write
+  auth:
+    privateKey:
+      secretRef:
+        name: math-coder-github-app
+        key: private_key
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: math-coder-github-token
+  namespace: homelab-agents
+spec:
+  # A token is valid for one hour.
+  refreshInterval: 30m
+  target:
+    name: math-coder-github-token
+    creationPolicy: Owner
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: GithubAccessToken
+          name: math-coder

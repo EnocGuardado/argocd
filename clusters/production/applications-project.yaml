@@ -38,5 +38,7 @@ spec:
       kind: Issuer
     - group: external-secrets.io
       kind: ExternalSecret
+    - group: generators.external-secrets.io
+      kind: GithubAccessToken
     - group: traefik.io
       kind: IngressRoute
