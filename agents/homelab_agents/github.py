@@ -148,6 +148,18 @@ class Repository:
                 raise
             return f"Already open: {existing[0]['html_url']}"
 
+    def _untested(self, branch: str) -> str:
+        """A warning when the branch changes code but no test, since old tests say nothing about new code."""
+        files = self._api("GET", f"{self._root}/compare/main...{quote(branch)}")["files"]
+        names = [file["filename"] for file in files]
+        code = [name for name in names if name.endswith(".py") and not name.startswith("tests/")]
+        if not code or any(name.startswith("tests/") for name in names):
+            return ""
+        return (
+            f", but this branch changes {', '.join(code)} and no file in tests/. "
+            "If the behaviour changed, add tests that fail without your change."
+        )
+
     def test_results(self, branch: str) -> str:
         """Summarise GitHub Actions for the newest commit, with the end of each failed log."""
         runs = self._api("GET", f"{self._root}/actions/runs?head_sha={self._head(branch)}")["workflow_runs"]
@@ -164,7 +176,7 @@ class Repository:
             return "RUNNING: check again shortly."
         failed = [run for run in runs if run["conclusion"] != "success"]
         if not failed:
-            return "PASSED"
+            return f"PASSED{self._untested(branch)}"
         jobs = {}
         for run in failed:
             for job in self._api("GET", f"{self._root}/actions/runs/{run['id']}/jobs")["jobs"]:
