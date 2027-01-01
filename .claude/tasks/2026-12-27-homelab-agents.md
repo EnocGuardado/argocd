@@ -62,8 +62,9 @@
    - ✅ argocd PR 54: image tag update that deploys PR 51 to 53
    - ✅ mathprep PR 26 and 27: functions unit, level 1 (evaluate) and level 2 (compose), by the agent. They replace PR 25, which was closed
    - ✅ mathprep PR 28 to 30: level 3 (inverse) of the functions unit, its grading and its lesson, by the agent
-   - 🔄 Image tag update that deploys the functions unit (mathprep PR 26 to 30)
-   - Next unit: polynomial, rational and radical equations, in the order of the mathprep README
+   - ✅ argocd PR 55: image tag update that deploys the functions unit (mathprep PR 26 to 30)
+   - 🔄 Unit "rational and radical equations": level 1 (x in the denominator) is mathprep PR 31. Then level 2 (x under a square root), level 3 (a false solution to rule out), grading, lesson and menu. Polynomial equations become their own unit, because they have several answers
+   - 🔄 The agent compares its work with every point of the request when the checks pass, and its pull request texts describe the whole branch. Reason: it reported skipped points as done on mathprep PR 29 and 31
    - Decided by the user on 2026-12-30: the agent keeps testing through GitHub Actions. No place to run code in the cluster for now
    - Goal, from the user on 2026-12-30: `math-coder` does all of the work itself from simple prompts, and Claude is only the task master. Improve the agent when it repeats a mistake, instead of writing longer prompts
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
@@ -79,7 +80,7 @@
    - ✅ argocd PR 38: script that validates all manifests. ✅ argocd PR 42: its workflow. A deliberate mistake made it fail, as it should
    - ✅ argocd PR 39: project `applications` limits the four apps; synced and healthy
    - ✅ argocd PR 43: daily OpenBao snapshots to `hp-worker-01` (chosen by the user "for now"). First snapshot and restore test passed on 2026-12-31
-   - To check: the first scheduled snapshot, due on 2027-01-01 at 09:20 UTC. Only the manual one has run so far
+   - ✅ The first scheduled snapshot ran on 2027-01-01 at 09:20 UTC and passed its integrity check
    - ✅ mathprep PR 24: Ruff, with its findings fixed by the agent and the workflow added by the user. Only `ruff check`: the agent cannot run the formatter
    - Later: a project for the platform components; a copy of the snapshots outside the house
 5. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
