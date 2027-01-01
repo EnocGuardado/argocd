@@ -37,7 +37,7 @@ spec:
       containers:
         - name: homelab-agents
           # Tag is the commit on main that built the image.
-          image: ghcr.io/enocguardado/homelab-agents:bced64c3c19cb18e4f595cad79b2d580ab061914
+          image: ghcr.io/enocguardado/homelab-agents:795ff3f2cd3c7e08696065f0982cd48a41c47e2d
           imagePullPolicy: IfNotPresent
           env:
             - name: PROMETHEUS_URL
@@ -57,12 +57,9 @@ spec:
               value: http/protobuf
             - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
               value: http://collector.telemetry.svc.cluster.local:4318/v1/traces
-            # Required explicitly so that a new pod waits until the token is synced.
-            - name: GITHUB_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: homelab-agents
-                  key: GITHUB_TOKEN
+            # A file, because the token is renewed while the pod runs.
+            - name: GITHUB_TOKEN_FILE
+              value: /var/run/secrets/github/token
           envFrom:
             - secretRef:
                 name: homelab-agents
@@ -102,7 +99,13 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: github-token
+              mountPath: /var/run/secrets/github
+              readOnly: true
       volumes:
         - name: tmp
           emptyDir:
             sizeLimit: 100Mi
+        - name: github-token
+          secret:
+            secretName: math-coder-github-token

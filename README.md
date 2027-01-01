@@ -239,7 +239,9 @@ No static OpenBao root token is stored in Kubernetes for normal ESO authenticati
 |---|---|---|---|
 | `freellmapi-config` | `freellmapi` | `freellmapi-openbao` | Application configuration and encryption key |
 | `grafana-admin` | `monitoring` | `monitoring-openbao` | Grafana administrator credentials |
-| `homelab-agents` | `homelab-agents` | `freellmapi-openbao` | FreeLLMAPI key, web login token and `math-coder` GitHub token |
+| `homelab-agents` | `homelab-agents` | `freellmapi-openbao` | FreeLLMAPI key and web login token |
+| `math-coder-github-app` | `homelab-agents` | `freellmapi-openbao` | Private key of the `math-coder` GitHub App |
+| `math-coder-github-token` | `homelab-agents` | `GithubAccessToken` generator | GitHub token, limited to `mathprep` and renewed every 30 minutes |
 | `eso-demo` | `external-secrets` | `openbao` | Integration verification |
 
 The FreeLLMAPI integration uses:
@@ -388,7 +390,7 @@ AI agents built with Microsoft Agent Framework. `homelab-watcher` checks cluster
 | External endpoint | https://agents.192.168.0.201.sslip.io |
 | Login | `devui_token` from OpenBao path `freellmapi/homelab-agents` |
 | Cluster access | Prometheus queries only |
-| GitHub access | `github_token` from the same OpenBao path, limited to `mathprep` |
+| GitHub access | The agent's own GitHub App, installed only on `mathprep`. Private key: `private_key` at OpenBao KV path `freellmapi/math-coder-github-app`. External Secrets turns it into a token that is valid for one hour |
 
 Conversations are held in memory and are lost when the pod restarts.
 
@@ -412,7 +414,7 @@ Each open pull request in the `mathprep` repository runs as a temporary copy at 
 
 Previews run code that nobody has reviewed, so:
 
-- Only pull requests by the owner's two GitHub accounts are deployed.
+- Only pull requests by the owner's two GitHub accounts and by the `math-coder` GitHub App are deployed.
 - A network policy lets a preview answer Traefik and nothing else.
 - They hold no secrets, use a separate image package (`ghcr.io/enocguardado/mathprep-preview`) and start with an empty progress database.
 - A quota limits all previews together to 2 GiB of memory and 4 CPUs.
