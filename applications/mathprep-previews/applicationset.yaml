@@ -23,7 +23,7 @@ spec:
             values:
               - EnocGuardado
               - EnocGuardado2
-              - math-coder-enocguardad[bot]
+              - math-coder-enocguardado[bot]
   template:
     metadata:
       name: mathprep-pr-{{.number}}

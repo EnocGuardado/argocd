@@ -89,6 +89,8 @@
 6. Agents that can work without Claude, approved by the user on 2027-01-01. `math-coder` gets no new tasks before step 3 is done
    - Fixed rules: only the user merges, and only the user approves changes to agent instructions. Roadmaps and decisions live in Git. Models always come through FreeLLMAPI's routing, never one pinned model
    - 🔄 Step 1: a GitHub App for `math-coder`, so that the user can approve its pull requests. Code: read the token from a file for every request. Manifests: External Secrets creates a new token every 30 minutes from the key in OpenBao. Then the old personal token is revoked
+     - ✅ PR 58: the agent reads its token from a file. The App `math-coder-enocguardado` exists, and its key is in OpenBao
+     - Next: sync `production-root`, then `homelab-agents`. Test with a small pull request by `math-coder`: App as author, preview and image work, the user can approve. Then remove `github_token` from OpenBao
    - Step 2: `check_tests` waits for the result itself, each call logs the routed model and its tokens, and a review round cannot overwrite the title of a pull request
    - Step 3: a reviewer agent with read-only access, tested on the mistakes that Claude found in mathprep PR 29 to 33. Claude keeps reviewing until it catches enough
    - Step 4: a shared agent template and one folder per project, with the instructions outside the image. A small second project shows what is really shared
