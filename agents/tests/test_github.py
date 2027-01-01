@@ -162,8 +162,9 @@ class WriteTest(unittest.TestCase):
 
 
 class ResultsTest(unittest.TestCase):
-    def results(self, *runs, jobs=(), log=""):
+    def results(self, *runs, jobs=(), log="", changed=()):
         github = FakeGitHub()
+        github.replies["/compare/main...agent/web"] = {"files": [{"filename": name} for name in changed]}
         github.replies["/actions/runs?head_sha=abc123"] = {"workflow_runs": list(runs)}
         github.replies["/actions/runs/5/jobs"] = {"jobs": list(jobs)}
         github.replies["/actions/jobs/9/logs"] = log
@@ -173,6 +174,20 @@ class ResultsTest(unittest.TestCase):
         self.assertIn("PASSED", self.results({"id": 5, "status": "completed", "conclusion": "success"}))
         self.assertIn("RUNNING", self.results({"id": 5, "status": "in_progress", "conclusion": None}))
         self.assertIn("NO RESULTS", self.results())
+
+    def test_says_when_code_changed_without_a_test(self):
+        run = {"id": 5, "status": "completed", "conclusion": "success"}
+        for changed, warns in [
+            (["mathprep/web.py"], True),
+            (["mathprep/web.py", "README.md"], True),
+            (["mathprep/web.py", "tests/test_web.py"], False),
+            (["README.md"], False),
+        ]:
+            with self.subTest(changed):
+                report = self.results(run, changed=changed)
+
+                self.assertTrue(report.startswith("PASSED"))
+                self.assertEqual(warns, "mathprep/web.py" in report)
 
     def test_warns_when_the_tests_seem_to_hang(self):
         for started, hangs in [("2026-12-31T10:01:00Z", False), ("2026-12-31T09:55:00Z", True)]:
