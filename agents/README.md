@@ -36,7 +36,7 @@ It runs one task at a time and cannot reach the other agents. It keeps the DevUI
 | `OPENAI_API_KEY` | FreeLLMAPI unified key |
 | `OPENAI_CHAT_COMPLETION_MODEL` | Model or routing strategy, for example `auto` |
 | `DEVUI_AUTH_TOKEN` | Login token for the web page |
-| `GITHUB_TOKEN` | Optional. Enables `math-coder` |
+| `GITHUB_TOKEN_FILE` | Optional. File with the GitHub token, read again for every request. Enables `math-coder` |
 | `CODER_REPOSITORY` | Repository for `math-coder`, as `owner/name` |
 | `CODER_MODEL` | Model for `math-coder`, for example `auto:smart` |
 

@@ -39,7 +39,8 @@ class HttpApiTest(unittest.TestCase):
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
-        self.api = http_api("secret", f"http://127.0.0.1:{self.server.server_port}")
+        self.token = "secret"
+        self.api = http_api(lambda: self.token, f"http://127.0.0.1:{self.server.server_port}")
 
     def test_sends_and_decodes_json(self):
         self.assertEqual({"echo": {"a": 1}}, self.api("POST", "/x", {"a": 1}))
@@ -47,6 +48,13 @@ class HttpApiTest(unittest.TestCase):
     def test_does_not_send_the_token_to_a_redirect_target(self):
         self.assertEqual("log text", self.api("GET", "/logs"))
         self.assertEqual({"/logs": "Bearer secret", "/storage": None}, self.server.seen)
+
+    def test_uses_a_token_that_was_renewed_after_the_start(self):
+        self.api("GET", "/logs")
+        self.token = "renewed"
+        self.api("GET", "/logs")
+
+        self.assertEqual("Bearer renewed", self.server.seen["/logs"])
 
     def test_reports_the_status_and_message_of_an_error(self):
         with self.assertRaisesRegex(GitHubError, "404: Not Found") as caught:
