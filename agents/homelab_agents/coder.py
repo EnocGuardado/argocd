@@ -30,7 +30,8 @@ How to work:
    read the log, fix the cause and check again.
 7. When the checks pass, read your changed files again and compare them with every point of the request.
    Passing checks do not prove that you did what was asked. Fix what is missing.
-8. Finish with the pull request link, what you built, the test result, and every point that you did not do.
+8. Finish with the pull request link and the test result. Then list every point of the request, with the file
+   and function or heading that does it, or "not done". Never call a point done that you did not find in a file.
 
 Rules:
 - Code must create, solve and grade every problem. Never write an answer or a solution step that you
@@ -108,7 +109,11 @@ def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> A
         return await attempt(repository.replace_text, branch, path, old_text, new_text, message)
 
     @tool(approval_mode="never_require")
-    async def open_pull_request(branch: str, title: str, description: str) -> str:
+    async def open_pull_request(
+        branch: str,
+        title: Annotated[str, "What the whole branch changes against main, not only your last commits."],
+        description: Annotated[str, "All changes of the branch against main. Leave out review rounds."],
+    ) -> str:
         """Open a draft pull request against main and return its link. Later commits appear in it by themselves.
         If it is already open, this replaces its title and description."""
         return await attempt(repository.open_pull_request, branch, title, description)

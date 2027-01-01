@@ -15,6 +15,11 @@ Api = Callable[..., Any]  # (method, path, body=None) -> decoded response
 OWN_BRANCH = re.compile(r"agent/[a-z0-9][a-z0-9-]*")
 LOG_TAIL = 4000  # characters
 TOO_LONG = timedelta(minutes=4)  # a normal run takes about one
+# Free models forget points of a long request, and then report them as done. This comes at the moment they would finish.
+COMPARE = (
+    "\nBefore you reply: read your changed files and find, for every point of the request, the line that does it. "
+    "A point without such a line is not done. Do it now, tests included, or name it as not done."
+)
 PASSED_TEST = re.compile(r"^.* \.\.\. ok\n", re.MULTILINE)
 DIFF_FILE = re.compile(r"^--- (\S+)\n\+\+\+ ", re.MULTILINE)
 STEP = re.compile(r"^(?=##\[group\]Run )", re.MULTILINE)  # the first line of each step in a job log
@@ -177,7 +182,7 @@ class Repository:
             return "RUNNING: check again shortly."
         failed = [run for run in runs if run["conclusion"] != "success"]
         if not failed:
-            return f"PASSED{self._untested(branch)}"
+            return f"PASSED{self._untested(branch)}{COMPARE}"
         jobs = {}
         for run in failed:
             for job in self._api("GET", f"{self._root}/actions/runs/{run['id']}/jobs")["jobs"]:
