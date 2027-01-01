@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import os
+from pathlib import Path
 from typing import Annotated
 
 from agent_framework import Agent, tool
@@ -55,8 +56,9 @@ def main() -> None:
     configure_tracing()
     # The clients read OPENAI_BASE_URL and OPENAI_API_KEY; the first also reads OPENAI_CHAT_COMPLETION_MODEL.
     agents = [build_watcher(Prometheus(os.environ["PROMETHEUS_URL"]), OpenAIChatCompletionClient())]
-    if token := os.environ.get("GITHUB_TOKEN"):
-        repository = Repository(os.environ["CODER_REPOSITORY"], http_api(token))
+    if token_file := os.environ.get("GITHUB_TOKEN_FILE"):
+        github = http_api(lambda: Path(token_file).read_text().strip())
+        repository = Repository(os.environ["CODER_REPOSITORY"], github)
         agents.append(build_coder(repository, OpenAIChatCompletionClient(model=os.environ["CODER_MODEL"])))
     # Binding beyond localhost makes DevUI require DEVUI_AUTH_TOKEN.
     serve(entities=agents, host="0.0.0.0", port=8080, mode="user")

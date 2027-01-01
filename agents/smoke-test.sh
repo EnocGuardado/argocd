@@ -309,7 +309,7 @@ PYTHON
 container=$(docker run -d --read-only --tmpfs /tmp -p 127.0.0.1:8080:8080 \
   -e DEVUI_AUTH_TOKEN="$token" -e PROMETHEUS_URL=http://prometheus.invalid \
   -e OPENAI_BASE_URL=http://freellmapi.invalid/v1 -e OPENAI_API_KEY=unused \
-  -e OPENAI_CHAT_COMPLETION_MODEL=auto -e GITHUB_TOKEN=unused \
+  -e OPENAI_CHAT_COMPLETION_MODEL=auto -e GITHUB_TOKEN_FILE=/tmp/unused \
   -e CODER_REPOSITORY=example/example -e CODER_MODEL=auto "$image")
 trap 'docker logs "$container"; docker rm -f "$container" >/dev/null' EXIT
 

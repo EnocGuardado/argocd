@@ -32,14 +32,15 @@ class GitHubError(Exception):
         self.status = status
 
 
-def http_api(token: str, base_url: str = "https://api.github.com") -> Api:
+def http_api(read_token: Callable[[], str], base_url: str = "https://api.github.com") -> Api:
+    """Call GitHub's REST API. The token is read for every request, because tokens of a GitHub App last one hour."""
     def call(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
         data = None if body is None else json.dumps(body).encode()
         request = Request(base_url + path, data=data, method=method)
         request.add_header("Accept", "application/vnd.github+json")
         request.add_header("Content-Type", "application/json")
         # Job logs redirect to another host, which must not receive the token.
-        request.add_unredirected_header("Authorization", f"Bearer {token}")
+        request.add_unredirected_header("Authorization", f"Bearer {read_token()}")
         try:
             with urlopen(request, timeout=30) as response:
                 text = response.read().decode(errors="replace")
