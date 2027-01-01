@@ -141,7 +141,10 @@ class Repository:
         self._api("POST", f"{self._root}/git/refs", {"ref": f"refs/heads/{branch}", "sha": self._head("main")})
 
     def open_pull_request(self, branch: str, title: str, body: str) -> str:
-        """Open a draft for a person to review, or update the text of the open one. Nothing here can merge it."""
+        """Open a draft for a person to review, or update the description of the open one.
+
+        Its title stays, because models tend to rename it after their last small fix. Nothing here can merge it.
+        """
         _check_writable(branch)
         pull = {"head": branch, "base": "main", "title": title, "body": body, "draft": True}
         try:
@@ -152,8 +155,11 @@ class Repository:
             existing = self._api("GET", f"{self._root}/pulls?{query}") if error.status == 422 else []
             if not existing:
                 raise
-            self._api("PATCH", f"{self._root}/pulls/{existing[0]['number']}", {"title": title, "body": body})
-            return f"Updated the title and description of {existing[0]['html_url']}"
+            self._api("PATCH", f"{self._root}/pulls/{existing[0]['number']}", {"body": body})
+            return (
+                f"Updated the description of {existing[0]['html_url']}. "
+                f'Its title stays "{existing[0]["title"]}"; only the user can change it.'
+            )
 
     def _untested(self, branch: str) -> str:
         """A warning when the branch changes code but no test, since old tests say nothing about new code."""

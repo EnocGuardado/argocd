@@ -111,11 +111,11 @@ def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> A
     @tool(approval_mode="never_require")
     async def open_pull_request(
         branch: str,
-        title: Annotated[str, "What the whole branch changes against main, not only your last commits."],
+        title: Annotated[str, "What the whole branch will change. It cannot be changed later."],
         description: Annotated[str, "All changes of the branch against main. Leave out review rounds."],
     ) -> str:
         """Open a draft pull request against main and return its link. Later commits appear in it by themselves.
-        If it is already open, this replaces its title and description."""
+        If it is already open, this replaces its description."""
         return await attempt(repository.open_pull_request, branch, title, description)
 
     @tool(approval_mode="never_require")

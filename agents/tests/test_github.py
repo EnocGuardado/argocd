@@ -143,18 +143,20 @@ class WriteTest(unittest.TestCase):
         self.assertEqual((True, "main", "agent/web"), (body["draft"], body["base"], body["head"]))
 
 
-    def test_updates_the_text_when_the_branch_already_has_a_pull_request(self):
+    def test_keeps_the_title_when_the_branch_already_has_a_pull_request(self):
         self.github.refusal = GitHubError("422: Validation Failed", status=422)
         self.github.replies["/pulls?state=open&base=main&head=me:agent/web"] = [
-            {"html_url": "https://github.com/me/app/pull/3", "number": 3}
+            {"html_url": "https://github.com/me/app/pull/3", "number": 3, "title": "feat: web page"}
         ]
 
-        reply = self.repository.open_pull_request("agent/web", "feat: web page", "Adds a page.")
+        reply = self.repository.open_pull_request("agent/web", "Fix review comments", "Adds a page.")
 
-        self.assertEqual("Updated the title and description of https://github.com/me/app/pull/3", reply)
         self.assertEqual(
-            ("PATCH", "/pulls/3", {"title": "feat: web page", "body": "Adds a page."}), self.github.writes[-1]
+            "Updated the description of https://github.com/me/app/pull/3. "
+            'Its title stays "feat: web page"; only the user can change it.',
+            reply,
         )
+        self.assertEqual(("PATCH", "/pulls/3", {"body": "Adds a page."}), self.github.writes[-1])
 
     def test_reports_why_a_pull_request_was_refused(self):
         self.github.refusal = GitHubError("422: Validation Failed", status=422)
