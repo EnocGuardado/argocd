@@ -223,6 +223,25 @@ class ResultsTest(unittest.TestCase):
         self.assertIn("\nAssertionError: 4 != 5", report)
         self.assertNotIn("git config", report)
 
+    def test_leaves_out_the_steps_before_the_failed_one(self):
+        run = {"id": 5, "status": "completed", "conclusion": "failure"}
+        job = {"id": 9, "name": "lint", "conclusion": "failure"}
+        log = (
+            "##[group]Run actions/checkout@v7\n##[endgroup]\n##[group]Removing auth\n##[endgroup]\n"
+            "##[group]Run pip install ruff\n##[endgroup]\nSuccessfully installed ruff\n"
+            "##[group]Run ruff check\n##[endgroup]\na.py:1:1: I001 Import block is un-sorted\n"
+            "##[error]Process completed with exit code 1.\n"
+            "##[group]Run ruff check --diff\n##[endgroup]\n--- a.py\n+++ a.py\n"
+            "##[error]Process completed with exit code 1.\n"
+        )
+
+        report = self.results(run, jobs=[job], log=log)
+
+        self.assertNotIn("Removing auth", report)
+        self.assertNotIn("Successfully installed", report)
+        self.assertIn("I001 Import block is un-sorted", report)
+        self.assertIn("--- a.py\n+++ a.py", report)
+
     def test_leaves_out_the_tests_that_passed(self):
         run = {"id": 5, "status": "completed", "conclusion": "failure"}
         job = {"id": 9, "name": "test", "conclusion": "failure"}

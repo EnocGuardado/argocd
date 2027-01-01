@@ -17,6 +17,7 @@ LOG_TAIL = 4000  # characters
 TOO_LONG = timedelta(minutes=4)  # a normal run takes about one
 PASSED_TEST = re.compile(r"^.* \.\.\. ok\n", re.MULTILINE)
 DIFF_FILE = re.compile(r"^--- (\S+)\n\+\+\+ ", re.MULTILINE)
+STEP = re.compile(r"^(?=##\[group\]Run )", re.MULTILINE)  # the first line of each step in a job log
 LOG_TIME = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ", re.MULTILINE)
 
 
@@ -50,9 +51,10 @@ def http_api(token: str, base_url: str = "https://api.github.com") -> Api:
 
 
 def _end_of_failure(log: str) -> str:
-    """The end of the failed step, without passed tests and the cleanup that GitHub logs after it."""
-    step = LOG_TIME.sub("", log.replace("\r\n", "\n")).split("\nPost job cleanup.")[0]
-    report = PASSED_TEST.sub("", step)
+    """The end of the log from the first failed step on, without passed tests and GitHub's own cleanup."""
+    steps = STEP.split(LOG_TIME.sub("", log.replace("\r\n", "\n")).split("\nPost job cleanup.")[0])
+    first = next((number for number, step in enumerate(steps) if "\n##[error]" in step), 0)
+    report = PASSED_TEST.sub("", "".join(steps[first:]))
     cut, end = report[:-LOG_TAIL], report[-LOG_TAIL:]
     # A linter shows its corrections as a diff, which is of no use without the name of the file.
     files = DIFF_FILE.findall(cut)
