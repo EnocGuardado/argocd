@@ -135,7 +135,7 @@ class Repository:
         self._api("POST", f"{self._root}/git/refs", {"ref": f"refs/heads/{branch}", "sha": self._head("main")})
 
     def open_pull_request(self, branch: str, title: str, body: str) -> str:
-        """Open a draft for a person to review, or find the open one. Nothing here can merge it."""
+        """Open a draft for a person to review, or update the text of the open one. Nothing here can merge it."""
         _check_writable(branch)
         pull = {"head": branch, "base": "main", "title": title, "body": body, "draft": True}
         try:
@@ -146,7 +146,8 @@ class Repository:
             existing = self._api("GET", f"{self._root}/pulls?{query}") if error.status == 422 else []
             if not existing:
                 raise
-            return f"Already open: {existing[0]['html_url']}"
+            self._api("PATCH", f"{self._root}/pulls/{existing[0]['number']}", {"title": title, "body": body})
+            return f"Updated the title and description of {existing[0]['html_url']}"
 
     def test_results(self, branch: str) -> str:
         """Summarise GitHub Actions for the newest commit, with the end of each failed log."""
