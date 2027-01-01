@@ -59,9 +59,11 @@
    - ✅ argocd PR 51: failure logs start at the step that failed, without GitHub's setup output
    - ✅ argocd PR 52: `check_tests` says when code changed but no test did
    - ✅ argocd PR 53: the agent can update the title and description of its open pull request
-   - 🔄 Image tag update that deploys PR 51 to 53
+   - ✅ argocd PR 54: image tag update that deploys PR 51 to 53
    - ✅ mathprep PR 26 and 27: functions unit, level 1 (evaluate) and level 2 (compose), by the agent. They replace PR 25, which was closed
-   - Next for the functions unit: level 3 (inverse), grading, then lesson and menu
+   - ✅ mathprep PR 28 to 30: level 3 (inverse) of the functions unit, its grading and its lesson, by the agent
+   - 🔄 Image tag update that deploys the functions unit (mathprep PR 26 to 30)
+   - Next unit: polynomial, rational and radical equations, in the order of the mathprep README
    - Decided by the user on 2026-12-30: the agent keeps testing through GitHub Actions. No place to run code in the cluster for now
    - Goal, from the user on 2026-12-30: `math-coder` does all of the work itself from simple prompts, and Claude is only the task master. Improve the agent when it repeats a mistake, instead of writing longer prompts
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
@@ -77,6 +79,7 @@
    - ✅ argocd PR 38: script that validates all manifests. ✅ argocd PR 42: its workflow. A deliberate mistake made it fail, as it should
    - ✅ argocd PR 39: project `applications` limits the four apps; synced and healthy
    - ✅ argocd PR 43: daily OpenBao snapshots to `hp-worker-01` (chosen by the user "for now"). First snapshot and restore test passed on 2026-12-31
+   - To check: the first scheduled snapshot, due on 2027-01-01 at 09:20 UTC. Only the manual one has run so far
    - ✅ mathprep PR 24: Ruff, with its findings fixed by the agent and the workflow added by the user. Only `ruff check`: the agent cannot run the formatter
    - Later: a project for the platform components; a copy of the snapshots outside the house
 5. Local LLM (Ollama, Open WebUI RAG, QLoRA with Unsloth)
