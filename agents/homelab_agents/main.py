@@ -10,6 +10,7 @@ from agent_framework import Agent, tool
 from agent_framework.devui import serve
 from agent_framework.openai import OpenAIChatCompletionClient
 
+from .broken_replies import logged_client
 from .coder import build_coder
 from .github import Repository, http_api
 from .health import health_report
@@ -54,12 +55,14 @@ def build_watcher(prometheus: Prometheus, client: OpenAIChatCompletionClient) ->
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
     configure_tracing()
+    # Kubernetes calls /health every few seconds, which would bury the lines about the agents.
+    logging.getLogger("uvicorn.access").addFilter(lambda record: "/health" not in record.getMessage())
     # The clients read OPENAI_BASE_URL and OPENAI_API_KEY; the first also reads OPENAI_CHAT_COMPLETION_MODEL.
     agents = [build_watcher(Prometheus(os.environ["PROMETHEUS_URL"]), OpenAIChatCompletionClient())]
     if token_file := os.environ.get("GITHUB_TOKEN_FILE"):
         github = http_api(lambda: Path(token_file).read_text().strip())
         repository = Repository(os.environ["CODER_REPOSITORY"], github)
-        agents.append(build_coder(repository, OpenAIChatCompletionClient(model=os.environ["CODER_MODEL"])))
+        agents.append(build_coder(repository, logged_client(os.environ["CODER_MODEL"])))
     # Binding beyond localhost makes DevUI require DEVUI_AUTH_TOKEN.
     serve(entities=agents, host="0.0.0.0", port=8080, mode="user")
 

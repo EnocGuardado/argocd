@@ -20,17 +20,20 @@ PYTHON
 docker run --rm -i --read-only "$image" python - <<'PYTHON'
 import asyncio
 import json
+import logging
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from types import SimpleNamespace
-
-from agent_framework.openai import OpenAIChatCompletionClient
 
 from homelab_agents import broken_replies
 from homelab_agents.coder import build_coder
 from homelab_agents.retries import RETRIES
 
 broken_replies.WAIT = 0
+lines = []
+log = logging.getLogger("homelab_agents.model_calls")
+log.setLevel(logging.INFO)
+log.addFilter(lambda record: lines.append(record.getMessage()))
 script, sessions, requests = [], [], []
 
 
@@ -73,6 +76,7 @@ class FreeLLMAPI(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
         self.send_response(200)
+        self.send_header("X-Routed-Via", f"fake/{len(requests)}")
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Transfer-Encoding", "chunked")
         self.end_headers()
@@ -96,8 +100,8 @@ async def run(*replies):
     """Send one message to a new math-coder. Return its text, the branches it started and the session IDs."""
     script[:], sessions[:] = replies, []
     branches = []
-    client = OpenAIChatCompletionClient(
-        model="fake", api_key="unused", base_url=f"http://127.0.0.1:{server.server_port}/v1")
+    client = broken_replies.logged_client(
+        "fake", api_key="unused", base_url=f"http://127.0.0.1:{server.server_port}/v1")
     agent = build_coder(SimpleNamespace(start_branch=branches.append), client)
     shown = ""
     try:
@@ -127,6 +131,15 @@ async def main():
     reply = str(requests[-1]["messages"][-1]["content"])
     assert "Field required" in reply, f"the reply does not name the missing argument: {reply!r}"
     print("math-coder learns which argument is missing")
+
+    requests.clear()
+    lines.clear()
+    usage = {"prompt_tokens": 12, "completion_tokens": 3, "total_tokens": 15}
+    await run([text("half"), STALL], [text("All done", "stop"), {**text(""), "choices": [], "usage": usage}])
+    broken, complete = lines
+    assert "result=ChatClientException model=fake/1 " in broken, broken
+    assert "result=ok model=fake/2 " in complete and "tokens_in=12 tokens_out=3" in complete, complete
+    print("each model call is logged with its model and tokens")
 
 
 asyncio.run(main())
@@ -321,3 +334,7 @@ for agent in homelab-watcher math-coder; do
   grep -q "$agent" <<<"$entities" || { echo "$agent is not registered: $entities"; exit 1; }
 done
 echo "all agents registered"
+logs=$(docker logs "$container" 2>&1)
+grep -q '/v1/entities' <<<"$logs" || { echo "requests are not logged"; exit 1; }
+if grep -q '/health' <<<"$logs"; then echo "health checks fill the log"; exit 1; fi
+echo "the log leaves out health checks"
