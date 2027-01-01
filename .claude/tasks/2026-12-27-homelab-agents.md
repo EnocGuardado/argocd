@@ -55,8 +55,13 @@
    - ✅ argocd PR 47: image tag update that deploys argocd PR 46 and mathprep PR 24
    - ✅ argocd PR 48: the agent compares its finished work with the request and names what it did not do
    - ✅ argocd PR 49: the agent is told which tool argument is missing
-   - 🔄 Image tag update that deploys PR 48 and 49
-   - 🔄 mathprep PR 25: math of the functions unit, by the agent. Stopped until PR 49 is deployed; the tests compare exact steps and still fail
+   - ✅ argocd PR 50: image tag update that deploys PR 48 and 49
+   - ✅ argocd PR 51: failure logs start at the step that failed, without GitHub's setup output
+   - ✅ argocd PR 52: `check_tests` says when code changed but no test did
+   - ✅ argocd PR 53: the agent can update the title and description of its open pull request
+   - 🔄 Image tag update that deploys PR 51 to 53
+   - ✅ mathprep PR 26 and 27: functions unit, level 1 (evaluate) and level 2 (compose), by the agent. They replace PR 25, which was closed
+   - Next for the functions unit: level 3 (inverse), grading, then lesson and menu
    - Decided by the user on 2026-12-30: the agent keeps testing through GitHub Actions. No place to run code in the cluster for now
    - Goal, from the user on 2026-12-30: `math-coder` does all of the work itself from simple prompts, and Claude is only the task master. Improve the agent when it repeats a mistake, instead of writing longer prompts
    - Units favour the topics of the ACCUPLACER Advanced Algebra and Functions test; the mathprep README says so
@@ -92,6 +97,7 @@
 - "Function ... succeeded" in the agent log only means that the tool returned. The reply can still say `Failed:`.
 - `ruff check --diff` shows only findings with a safe automatic fix. The others appear only as `file:line:col: code message`, so the agent has to look up the line.
 - The agent makes many small commits. Set the squash message in GitHub to the pull request title and description, or `main` lists them all.
+- When the agent keeps the structure of a bad first draft, start a new branch from `main` with a smaller task. One level per pull request worked; three at once did not.
 - Passing tests and the agent's report do not prove that a step is right. Give exact expected outputs in the prompt, and read the tests in the review.
 - GitHub only runs workflows from `.github/workflows`.
 - DevUI needs `DEVUI_AUTH_TOKEN` when it listens beyond localhost, and is a sample app: LAN only.
