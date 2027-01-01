@@ -178,6 +178,13 @@ class ResultsTest(unittest.TestCase):
         self.assertIn("RUNNING", self.results({"id": 5, "status": "in_progress", "conclusion": None}))
         self.assertIn("NO RESULTS", self.results())
 
+    def test_asks_to_compare_with_the_request_only_once_the_checks_pass(self):
+        passed = self.results({"id": 5, "status": "completed", "conclusion": "success"})
+        running = self.results({"id": 5, "status": "in_progress", "conclusion": None})
+
+        self.assertIn("every point of the request", passed)
+        self.assertNotIn("every point of the request", running)
+
     def test_says_when_code_changed_without_a_test(self):
         run = {"id": 5, "status": "completed", "conclusion": "success"}
         for changed, warns in [
