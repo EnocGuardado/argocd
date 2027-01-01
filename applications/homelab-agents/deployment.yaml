@@ -37,7 +37,7 @@ spec:
       containers:
         - name: homelab-agents
           # Tag is the commit on main that built the image.
-          image: ghcr.io/enocguardado/homelab-agents:fa6b8ac72028a8c53a8c4b10e92bc43663a2d1a9
+          image: ghcr.io/enocguardado/homelab-agents:c618aad48a3a549a0e5e124a6f004c3ee83ef684
           imagePullPolicy: IfNotPresent
           env:
             - name: PROMETHEUS_URL
