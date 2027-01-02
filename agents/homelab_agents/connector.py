@@ -12,8 +12,9 @@ from pydantic import Field
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from .coder_task import REVIEWER, CoderTask, DevUI, review_prompt
+from .coder_task import REVIEWER, CoderTask, DevUI
 from .password import RequirePassword
+from .review_steps import review_prompt
 
 MAX_WAIT = 50  # seconds; stays below common client and proxy timeouts
 

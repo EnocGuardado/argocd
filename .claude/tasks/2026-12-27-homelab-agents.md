@@ -108,6 +108,10 @@
        | 33 | `02ab442` | `**0.5` in spite of "no floats"; a `try` and an "(undefined)" branch that never run |
        | 33 | `740a5a2` | `len(roots) != 2` is still there |
        | 34 | `fb477eb` | Nothing: a correct change, to see whether it makes up findings |
+     - First version (PR 62 and 63), one agent with reading tools: failed both tests on 2027-01-02, so the other five were not run
+       - PR 30: "NOTHING FOUND" after 7 minutes. It only confirmed that each section of the lesson exists
+       - PR 33: no verdict. It searched for the same words until it reached 60 model calls
+     - 🔄 Second version: code controls the steps, one question per model call, and a second call tries to disprove each finding
    - Step 4: a shared agent template and one folder per project, with the instructions outside the image. A small second project shows what is really shared
    - Step 5: planning and roadmaps by an agent
    - Postponed by the user on 2027-01-01: a sandbox in the cluster where agents run code. Build it only if the logs show that waiting for GitHub takes a large share of harder tasks, or if the reviewer keeps missing mistakes that running code would catch. In mathprep PR 34, the test job took about 10 seconds of a 4.3-minute task

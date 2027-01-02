@@ -166,11 +166,13 @@ from homelab_agents.coder import build_coder
 from homelab_agents.coder_task import CoderTask, DevUI
 from homelab_agents.connector import build_app
 from homelab_agents.reviewer import build_reviewer
+from homelab_agents.reviews import Change
 
 DEVUI, CONNECTOR = 8081, 8082
 PASSWORD = "smoke-test-password-" * 2
 URL = f"http://127.0.0.1:{CONNECTOR}/mcp"
-branches, reviewed, asked, release = [], [], threading.Event(), threading.Event()
+branches, asked, release = [], threading.Event(), threading.Event()
+FINDING = [{"point": "Add a page", "done": True, "path": "page.md", "quote": "2 + 2 = 5", "problem": "It is 4."}]
 
 
 class Model(BaseHTTPRequestHandler):
@@ -181,18 +183,19 @@ class Model(BaseHTTPRequestHandler):
 
     def do_POST(self):
         messages = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["messages"]
+        review = "Answer only with JSON" in str(messages)
+        if review and "disprove" in str(messages):  # the review has to go on without this answer
+            self.send_error(400)
+            return
         branch = "agent/one"
         if "Please hang" in str(messages):
             branch = "agent/two"
             asked.set()
             release.wait(60)
-        name, arguments = "start_branch", {"branch": branch}
-        if "Review pull request 7" in str(messages):
-            name, arguments = "read_changes", {"pull_request": 7}
         call = {"index": 0, "id": "call_1", "type": "function",
-                "function": {"name": name, "arguments": json.dumps(arguments)}}
-        done = messages[-1]["role"] == "tool"
-        delta = {"content": "All done"} if done else {"tool_calls": [call]}
+                "function": {"name": "start_branch", "arguments": json.dumps({"branch": branch})}}
+        done = review or messages[-1]["role"] == "tool"
+        delta = {"content": json.dumps(FINDING) if review else "All done"} if done else {"tool_calls": [call]}
         chunk = {"id": "1", "object": "chat.completion.chunk", "created": 1, "model": "fake", "choices": [
             {"index": 0, "delta": {"role": "assistant", **delta}, "finish_reason": "stop" if done else "tool_calls"}]}
         try:
@@ -222,7 +225,12 @@ client = OpenAIChatCompletionClient(
 devui = DevServer(host="127.0.0.1", port=DEVUI, mode="user", auth_token="devui-token")
 devui.register_entities([
     build_coder(SimpleNamespace(start_branch=branches.append), client),
-    build_reviewer(SimpleNamespace(changes=lambda number, commit: reviewed.append(number)), client),
+    build_reviewer(SimpleNamespace(
+        newest=lambda number: "a" * 40,
+        changes=lambda commit: [Change("page.md", frozenset({"2 + 2 = 5"}))],
+        list_files=lambda commit: ["page.md"],
+        read_file=lambda commit, path: "2 + 2 = 5",
+    ), client),
 ])
 serve(devui.get_app(), DEVUI)
 task = CoderTask(DevUI(f"http://127.0.0.1:{DEVUI}", "devui-token"))
@@ -258,7 +266,8 @@ async def main():
             reply = await use("start_review", pull_request=7, request="Add a page")
             assert reply.startswith("Started reviewer"), reply
             report = await use("check_task", wait_seconds=30)
-            assert report.startswith("FINISHED") and reviewed == [7], f"{reviewed}: {report}"
+            assert report.startswith("FINISHED") and "VERDICT: CHANGES NEEDED" in report, report
+            assert '1. page.md:1 "2 + 2 = 5": It is 4.' in report, report
 
             reply = await use("start_task", prompt="Please hang")
             assert reply.startswith("Started"), reply

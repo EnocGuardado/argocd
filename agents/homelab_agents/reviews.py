@@ -1,15 +1,22 @@
 """Read a pull request, also as it was at an earlier commit. Nothing here can write."""
 
 import re
+from dataclasses import dataclass
 
 from .github import Api, GitHubError, Repository
 
 COMMIT = re.compile(r"[0-9a-f]{40}")
 
 
+@dataclass(frozen=True)
+class Change:
+    path: str
+    new_lines: frozenset[str]  # without the spaces around them
+
+
 def _check_commit(commit: str) -> str:
     if not COMMIT.fullmatch(commit):
-        raise GitHubError("Name the commit by its 40 characters, as read_changes shows it.")
+        raise GitHubError("Name the commit by its 40 characters.")
     return commit
 
 
@@ -19,28 +26,21 @@ class Reviews:
         self._api = api
         self._files = Repository(name, api)
 
-    def changes(self, pull_request: int, commit: str = "") -> str:
-        """Every change against main, up to the newest commit or the given one."""
-        head = commit or self._api("GET", f"{self._root}/pulls/{pull_request}")["head"]["sha"]
-        files = self._api("GET", f"{self._root}/compare/main...{_check_commit(head)}")["files"]
-        report = [f"Commit {head}"]
-        for file in files:
-            counts = f"{file['status']}, +{file['additions']} -{file['deletions']}"
-            patch = file.get("patch", "(GitHub shows no diff for this file)")
-            report.append(f"=== {file['filename']} ({counts})\n{patch}")
-        return "\n".join(report)
+    def newest(self, pull_request: int) -> str:
+        return self._api("GET", f"{self._root}/pulls/{pull_request}")["head"]["sha"]
+
+    def changes(self, commit: str) -> list[Change]:
+        """The text files that differ from main. Deleted files and pictures are left out."""
+        files = self._api("GET", f"{self._root}/compare/main...{_check_commit(commit)}")["files"]
+        return [
+            Change(file["filename"], frozenset(
+                line[1:].strip() for line in file["patch"].split("\n") if line.startswith("+")))
+            for file in files if file["status"] != "removed" and "patch" in file
+        ]
 
     def list_files(self, commit: str) -> list[str]:
         tree = self._api("GET", f"{self._root}/git/trees/{_check_commit(commit)}?recursive=1")["tree"]
         return [entry["path"] for entry in tree if entry["type"] == "blob"]
 
-    def read_file(self, commit: str, path: str, offset: int = 1, limit: int | None = None) -> str:
-        return self._files.read_file(_check_commit(commit), path, offset, limit)
-
-    def find(self, commit: str, path: str, quote: str) -> str:
-        """Return where the quote stands. A finding without a real quote is often made up by the model."""
-        text, quote = self.read_file(commit, path), quote.strip()
-        starts = [match.start() for match in re.finditer(re.escape(quote), text)] if quote else []
-        if not starts:
-            raise GitHubError(f"This text is not in {path}. Copy it exactly from read_file, without + or - in front.")
-        return ", ".join(f"{path}:{text.count(chr(10), 0, start) + 1}" for start in starts)
+    def read_file(self, commit: str, path: str) -> str:
+        return self._files.read_file(_check_commit(commit), path)
