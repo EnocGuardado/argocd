@@ -37,7 +37,7 @@ spec:
       containers:
         - name: homelab-agents
           # Tag is the commit on main that built the image.
-          image: ghcr.io/enocguardado/homelab-agents:2c38c9a2083c75fc86c0f8e03499c2cff642d5b5
+          image: ghcr.io/enocguardado/homelab-agents:7c76313fc5864e3e8a7ae50c2c25066ce68690b1
           imagePullPolicy: IfNotPresent
           env:
             - name: PROMETHEUS_URL
@@ -61,7 +61,7 @@ spec:
             - name: GITHUB_TOKEN_FILE
               value: /var/run/secrets/github/token
             - name: REVIEWER_MODEL
-              value: auto:coder
+              value: auto:reviewer
             - name: REVIEWER_TOKEN_FILE
               value: /var/run/secrets/github-read/token
           envFrom:
