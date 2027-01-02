@@ -32,8 +32,8 @@ LINES_PER_CALL = 20
 BRANCH_OR_COMMENT = re.compile(r"\s*(if|elif|else|try|except|finally|while|case)\b|\s*#|.*\s# ")
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
 # A new thing to do starts with one of these words. Commas separate them only in a list that ends with "and".
-ACTION = (r"(?:how to|add|check|compare|create|delete|fix|give|import|keep|let|make|move|remove|rename|replace|show|take"
-          r"|test|update|use|work out|write)\b")
+ACTION = (r"(?:how to|add|check|compare|create|delete|fix|give|import|keep|let|make|move|remove|rename|replace|show"
+          r"|take|test|update|use|work out|write)\b")
 AND_ACTION = re.compile(rf",?\s+and\s+(?={ACTION})")
 NEXT_ACTION = re.compile(rf",(?:\s+and)?\s+(?={ACTION})|\s+and\s+(?={ACTION})")
 CONDITION = re.compile(r"(?:If|When|Unless|Before|After|Following)\b")
