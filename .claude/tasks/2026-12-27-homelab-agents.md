@@ -141,7 +141,10 @@
        - 3 of 4 mistakes: Gemini Robotics ER 2 and `kilo-auto`, which picks a changing model. 2 of 4: Gemini 3.6 Flash, Nemotron 3.5 Super VL, Nemotron 3 Ultra, Aya Expanse 32B and the slow Nemotron 3.5 Lightning. Qwen 3.6 35B found both wrong lines, then hit its limit
        - One run proves little: Command A+ answered three times and found 2, 0 and 0 wrong lines. GPT-OSS 120B found none in two runs
        - Nothing is known about the models that failed. Mistral refused every request with 402 "Payment Required", and five Gemini models were cut off after 60 seconds (PR 70 raises that to 180)
-     - Next: deploy, repeat the comparison for the undecided models, and repeat PR 29 and 30
+     - Fifth version (PR 71 and 72), with split sentences, on 2027-01-02:
+       - PR 29, 8 minutes: found that `solve()` does not use `answer()`, which the fourth version missed, and a test that does not check the text of the hint. Both real, nothing made up. The second one had the wrong line number, because the same line stands in several tests
+       - PR 30, 19 minutes: found the `Problem` type again, plus two doubtful remarks about tests. Still approved both wrong lines of the lesson. It now judged "how to check an answer" separately, but only looked for such a section, not whether the advice is right
+     - Next: repeat the comparison three times for the best models, then decide which models should judge lessons. Claude reviews every lesson until then
    - Step 4: a shared agent template and one folder per project, with the instructions outside the image. A small second project shows what is really shared
    - Step 5: planning and roadmaps by an agent
    - Postponed by the user on 2027-01-01: a sandbox in the cluster where agents run code. Build it only if the logs show that waiting for GitHub takes a large share of harder tasks, or if the reviewer keeps missing mistakes that running code would catch. In mathprep PR 34, the test job took about 10 seconds of a 4.3-minute task
