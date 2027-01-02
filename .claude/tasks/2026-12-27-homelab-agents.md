@@ -121,8 +121,21 @@
        - PR 30, 14 minutes: found only that `Problem` leaves out `Inequality`, plus seven remarks that tests could check more. It spent 9 seconds on the lesson and missed both mistakes there
        - PR 31 (`e4362d4`), 7 minutes: found nothing. It called "import Step and Polynomial" done although only `Step` is imported, and the second look rejected the branch that never runs
        - PR 34, 3 minutes: made nothing up, but overlooked `roots[0] == roots[1]`
-     - 🔄 Fourth version: code lists each sentence of the request, each line of a text, and each branch and comment. The model must judge every one, and code asks again for those it leaves out
-     - If that is still not enough: ask each question twice and combine the findings, or a stronger model
+     - Fourth version (PR 68 and 69): code lists each sentence of the request, each line of a text, and each branch and comment. The model must judge every one, and code asks again for those it leaves out. All seven tests on 2027-01-02, 94 minutes, only Nemotron 3 Ultra, one run each:
+
+       | PR | Minutes | Found | Missed | Wrong or doubtful |
+       |---|---|---|---|---|
+       | 30 | 19 | `Problem` type | `-2^2`, advice for checking answers | 1 point |
+       | 31 `e4362d4` | 10 | Branch for b = 0 | `Polynomial`, check that never fails | none |
+       | 31 `59a5606` | 14 | Missing tests for `ValueError`, two needless comments | | Check for x + b = 0, use of `answer()` |
+       | 33 `02ab442` | 19 | Floats (4), "(undefined)" branch, 2 comments | `try/except`, hidden values, quadratic built twice | none |
+       | 33 `740a5a2` | 18 | `len(roots) != 2` | | `try`, `except`, check for whole numbers |
+       | 29 | 7 | none | `solve()` does not use `answer()` | 1 remark about a test |
+       | 34 | 8 | `roots[0] == roots[1]` | | none |
+
+       - 12 of 18 findings were real. Six of seven tests found at least one known mistake
+       - Weak: math in lessons, where it approved both wrong lines, and sentences that ask for two things with "and"
+     - Next: compare the models with `model-check/check_reviewers.py`, which the user runs, and split sentences with "and" in code
    - Step 4: a shared agent template and one folder per project, with the instructions outside the image. A small second project shows what is really shared
    - Step 5: planning and roadmaps by an agent
    - Postponed by the user on 2027-01-01: a sandbox in the cluster where agents run code. Build it only if the logs show that waiting for GitHub takes a large share of harder tasks, or if the reviewer keeps missing mistakes that running code would catch. In mathprep PR 34, the test job took about 10 seconds of a 4.3-minute task
