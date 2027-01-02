@@ -172,7 +172,8 @@ DEVUI, CONNECTOR = 8081, 8082
 PASSWORD = "smoke-test-password-" * 2
 URL = f"http://127.0.0.1:{CONNECTOR}/mcp"
 branches, asked, release = [], threading.Event(), threading.Event()
-FINDING = [{"point": "Add a page", "done": True, "path": "page.md", "quote": "2 + 2 = 5", "problem": "It is 4."}]
+FINDING = [{"number": 1, "done": True, "path": "page.md", "quote": "2 + 2 = 5",
+            "line": 1, "ok": False, "problem": "It is 4."}]
 
 
 class Model(BaseHTTPRequestHandler):

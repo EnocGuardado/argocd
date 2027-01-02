@@ -1,13 +1,15 @@
 import json
+import re
 import unittest
 
 from homelab_agents.github import GitHubError
-from homelab_agents.review_steps import NO_REQUEST, answer_task, parse_task, review, review_prompt
+from homelab_agents.review_steps import NO_REQUEST, answer_task, parse_task, review, review_prompt, split_request
 from homelab_agents.reviews import Change
 
 HEAD = "a" * 40
 LESSON = "# Signs\n\n-2^2 = 4\n2 + 2 = 4\n"
 REQUEST = "Write lessons/signs.md. Follow lessons/old.md."
+CODE = "def sign(x):\n    # Return the sign\n    if x < 0:\n        return -1\n    return 1\n"
 
 
 class FakeReviews:
@@ -31,10 +33,13 @@ class FakeReviews:
 class ReviewTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.reviews = FakeReviews()
-        self.points = [{"point": "Write the lesson", "done": True, "path": "lessons/signs.md", "quote": "# Signs"}]
+        self.points = [
+            {"number": 1, "done": True, "path": "lessons/signs.md", "quote": "# Signs"}, {"number": 2, "skip": True}]
         self.findings = []
         self.real = {"real": True, "reason": "checked"}
         self.second_look = []
+        self.judged = {}  # line: problem
+        self.skipped = set()  # lines that the model leaves out
         self.questions = []
 
     async def ask(self, question, material):
@@ -45,6 +50,10 @@ class ReviewTest(unittest.IsolatedAsyncioTestCase):
             answer = self.points
         elif "disprove" in question:
             answer = self.real
+        elif "each of the LINES" in question:
+            lines = [int(line) for line in re.findall(r"^(\d+): ", material.split("FILE ")[0], re.MULTILINE)]
+            answer = [{"line": line, "check": "worked out", "ok": line not in self.judged,
+                       "problem": self.judged.get(line, "")} for line in lines if line not in self.skipped]
         else:
             answer = self.findings
         return answer if isinstance(answer, str) else f"Here it is:\n```json\n{json.dumps(answer)}\n```"
@@ -52,8 +61,12 @@ class ReviewTest(unittest.IsolatedAsyncioTestCase):
     async def report(self, commit=""):
         return "".join([text async for text in review(self.reviews, self.ask, 7, commit, REQUEST)])
 
-    async def test_reports_a_finding_with_its_line(self):
-        self.findings = [{"quote": "-2^2 = 4", "problem": "It is -4."}]
+    def change(self, path, text):
+        self.reviews.files[path] = text
+        self.reviews.changed = [Change(path, frozenset(line.strip() for line in text.split("\n")))]
+
+    async def test_reports_a_wrong_line_of_a_text(self):
+        self.judged = {3: "It is -4."}
 
         report = await self.report()
 
@@ -64,10 +77,53 @@ class ReviewTest(unittest.IsolatedAsyncioTestCase):
         report = await self.report()
 
         self.assertIn("VERDICT: NOTHING FOUND", report)
-        self.assertIn("- done: Write the lesson (lessons/signs.md:1)", report)
+        self.assertIn("- done: Write lessons/signs.md. (lessons/signs.md:1)", report)
+        self.assertNotIn("Follow", report)
+
+    async def test_judges_only_changed_lines_of_a_text(self):
+        await self.report()
+
+        [material] = [material for question, material in self.questions if "each of the LINES" in question]
+        self.assertTrue(material.startswith("LINES:\n3: -2^2 = 4\n4: 2 + 2 = 4\n\n"), material)
+
+    async def test_asks_again_for_lines_that_were_left_out(self):
+        self.skipped = {4}
+
+        report = await self.report()
+
+        asked = [material for question, material in self.questions if "each of the LINES" in question]
+        self.assertEqual(2, len(asked))
+        self.assertTrue(asked[1].startswith("LINES:\n4: 2 + 2 = 4\n\n"), asked[1])
+        self.assertIn("VERDICT: INCOMPLETE", report)
+        self.assertIn("lessons/signs.md lines 4", report)
+
+    async def test_judges_each_branch_and_comment_of_code(self):
+        self.change("app.py", CODE)
+        self.judged = {2: "repeats the code"}
+
+        report = await self.report()
+
+        [material] = [material for question, material in self.questions if "each of the LINES" in question]
+        self.assertTrue(material.startswith("LINES:\n2:     # Return the sign\n3:     if x < 0:\n\n"), material)
+        self.assertIn('1. app.py:2 "# Return the sign": repeats the code', report)
+
+    async def test_also_looks_for_other_mistakes_in_code(self):
+        self.change("app.py", CODE)
+        self.findings = [{"quote": "return 1", "problem": "wrong for 0"}]
+
+        self.assertIn('1. app.py:5 "return 1": wrong for 0', await self.report())
+
+    async def test_reports_only_the_two_worst_problems_of_tests(self):
+        self.change("tests/test_app.py", "one\ntwo\nthree\n")
+        self.findings = [{"quote": quote, "problem": "weak"} for quote in ("one", "two", "three")]
+
+        report = await self.report()
+
+        self.assertIn('2. tests/test_app.py:2 "two": weak', report)
+        self.assertNotIn('"three"', report)
 
     async def test_drops_a_finding_that_was_disproved(self):
-        self.findings = [{"quote": "2 + 2 = 4", "problem": "It is 5."}]
+        self.judged = {4: "It is 5."}
         self.real = {"real": False, "reason": "2 + 2 is 4"}
 
         report = await self.report()
@@ -78,62 +134,65 @@ class ReviewTest(unittest.IsolatedAsyncioTestCase):
                       'Second look: 2 + 2 is 4', report)
 
     async def test_drops_a_quote_that_is_made_up_or_not_part_of_the_change(self):
-        self.findings = [{"quote": "3 + 3 = 5", "problem": "wrong"}, {"quote": "# Signs", "problem": "old line"}]
+        self.change("app.py", CODE)
+        self.reviews.changed = [Change("app.py", frozenset({"return -1"}))]
+        self.findings = [{"quote": "return 7", "problem": "wrong"}, {"quote": "return 1", "problem": "old line"}]
 
         self.assertIn("VERDICT: NOTHING FOUND", await self.report())
         self.assertFalse([question for question, _ in self.questions if "disprove" in question])
 
     async def test_reports_a_missing_point(self):
-        self.points = [{"point": "Show a worked example", "done": False, "reason": "no example"}]
+        self.points[0] = {"number": 1, "done": False, "reason": "no example"}
 
         report = await self.report()
 
         self.assertIn("VERDICT: CHANGES NEEDED", report)
-        self.assertIn("- NOT DONE: Show a worked example: no example", report)
+        self.assertIn("- NOT DONE: Write lessons/signs.md.: no example", report)
+
+    async def test_notices_a_point_that_the_model_left_out(self):
+        self.points = self.points[1:]
+
+        self.assertIn("- NOT DONE: Write lessons/signs.md.: the reviewer gave no answer", await self.report())
 
     async def test_says_when_no_line_shows_that_a_point_is_done(self):
-        self.points = [{"point": "Write the lesson", "done": True, "path": "lessons/signs.md", "quote": "made up"}]
+        self.points[0]["quote"] = "made up"
 
         report = await self.report()
 
-        self.assertIn("- unclear: Write the lesson", report)
+        self.assertIn("- unclear: Write lessons/signs.md.", report)
         self.assertIn("VERDICT: NOTHING FOUND, but 1 point is unclear", report)
 
     async def test_looks_again_at_points_that_are_not_done_or_not_shown(self):
-        self.points.append({"point": "Explain signs", "done": False, "reason": "missing"})
-        self.points.append({"point": "Open a pull request", "done": False, "reason": "cannot see it"})
-        self.points.append({"point": "Show an example", "done": True, "path": "lessons/signs.md", "quote": "made up"})
-        self.second_look = [
-            {"number": 1, "done": True, "path": "lessons/signs.md", "quote": "2 + 2 = 4"},
-            {"number": 2, "skip": True},
-            {"number": 3, "done": False, "reason": "no example"},
-        ]
+        self.points = [{"number": 1, "done": False, "reason": "missing"},
+                       {"number": 2, "done": True, "path": "lessons/signs.md", "quote": "made up"}]
+        self.second_look = [{"number": 1, "done": True, "path": "lessons/signs.md", "quote": "2 + 2 = 4"},
+                            {"number": 2, "done": False, "reason": "no example"}]
 
         report = await self.report()
 
-        self.assertIn("- done: Write the lesson (lessons/signs.md:1)", report)
-        self.assertIn("- done: Explain signs (lessons/signs.md:4)", report)
-        self.assertNotIn("pull request:", report)
-        self.assertNotIn("Open a pull request", report)
-        self.assertIn("- NOT DONE: Show an example: no example", report)
+        self.assertIn("- done: Write lessons/signs.md. (lessons/signs.md:4)", report)
+        self.assertIn("- NOT DONE: Follow lessons/old.md.: no example", report)
 
     async def test_finds_a_quote_with_other_spaces_or_more_lines(self):
-        for quote in ("-2^2  =  4", "-2^2 = 4\n2 + 2 = 4", "`-2^2 = 4`", "-2^2 = 4 ..."):
+        self.change("app.py", CODE)
+        for quote in ("if  x < 0:", "if x < 0:\n        return -1", "`if x < 0:`", "if x < 0: ..."):
             with self.subTest(quote):
-                self.findings = [{"quote": quote, "problem": "It is -4."}]
+                self.findings = [{"quote": quote, "problem": "wrong"}]
 
-                self.assertIn('1. lessons/signs.md:3 "-2^2 = 4": It is -4.', await self.report())
+                self.assertIn('1. app.py:3 "if x < 0:": wrong', await self.report())
 
     async def test_finds_a_changed_line_that_also_exists_elsewhere(self):
-        self.reviews.files["lessons/signs.md"] = "Notes: 2 + 2 = 4 is old\n2 + 2 = 4\n"
-        self.findings = [{"quote": "2 + 2 = 4", "problem": "wrong"}]
+        self.reviews.files["app.py"] = "x = 10\nx = 1\n"
+        self.reviews.changed = [Change("app.py", frozenset({"x = 1"}))]
+        self.findings = [{"quote": "x = 1", "problem": "wrong"}]
 
-        self.assertIn('1. lessons/signs.md:2 "2 + 2 = 4": wrong', await self.report())
+        self.assertIn('1. app.py:2 "x = 1": wrong', await self.report())
 
     async def test_an_unusable_answer_is_never_a_good_result(self):
         for name in ("points", "findings"):
             with self.subTest(name):
                 self.setUp()
+                self.change("app.py", CODE)
                 setattr(self, name, "I think it looks great!")
 
                 report = await self.report()
@@ -141,6 +200,7 @@ class ReviewTest(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("VERDICT: INCOMPLETE", report)
 
     async def test_says_what_was_wrong_when_it_asks_again(self):
+        self.change("tests/test_app.py", "one\n")
         self.findings = "I think it looks great!"
 
         await self.report()
@@ -177,6 +237,15 @@ class ReviewTest(unittest.IsolatedAsyncioTestCase):
     async def test_reviews_the_named_commit(self):
         self.assertIn(f"commit {'b' * 40}", await self.report("b" * 40))
         self.assertIn(f"commit {HEAD}", await self.report())
+
+
+class PartsTest(unittest.TestCase):
+    def test_splits_a_request_into_sentences(self):
+        request = "Add level 3. Keep 1 and 2.\n\nSteps:\n- Square it. -> x = 4\n2. No floats, e.g. 0.5 or b."
+
+        self.assertEqual(
+            ["Add level 3.", "Keep 1 and 2.", "Steps:", "Square it. -> x = 4", "No floats, e.g. 0.5 or b."],
+            split_request(request))
 
 
 class TaskTest(unittest.TestCase):

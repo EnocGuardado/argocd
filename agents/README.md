@@ -12,8 +12,8 @@ AI agents built with [Microsoft Agent Framework](https://github.com/microsoft/ag
 
 `reviewer` has its own GitHub token, which can only read, and no tool that writes. Free models lose their way in a long review, so code controls the steps and each model call answers one question:
 
-1. Compare the files with each point of the request, and look again at the points that seem to be missing.
-2. Look for mistakes in each changed file, with separate questions for texts, code and tests.
+1. Compare the files with each sentence of the request, and look again at those that seem to be missing.
+2. Judge each changed line of a text, and each branch and comment of code. Code checks that no line was left out. Then look for other mistakes in code and tests.
 3. Try to disprove each finding. Code drops a finding if its quoted line does not exist or is not part of the change. The report lists the findings that the second call rejected.
 
 The verdict is `CHANGES NEEDED`, `NOTHING FOUND` or, if answers were unusable, `INCOMPLETE`. It is a hint: a person still reviews and merges.

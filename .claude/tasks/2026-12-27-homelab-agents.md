@@ -117,7 +117,12 @@
        - PR 34, 6 minutes: found a real leftover that Claude had missed. `roots[0] == roots[1]` can never be true, because 4b - 4d + 1 is odd. `math-coder` should remove it in its next task
        - 10 of 21 points in PR 33 were "not proven", because the quotes did not match exactly
        - Nemotron 3.5 Lightning spent 348 seconds on one unusable answer. Nemotron 3 Ultra needed 79 seconds for the same question
-     - 🔄 Third version: a second look at open points, a more tolerant search for quotes, clearer questions, and the report lists rejected findings. Then run all seven tests
+     - Third version (PR 66 and 67): a second look at open points, a more tolerant search for quotes, clearer questions, its own model chain. Nearly all points now have a real line, but it finds less. Only Nemotron 3 Ultra answered:
+       - PR 30, 14 minutes: found only that `Problem` leaves out `Inequality`, plus seven remarks that tests could check more. It spent 9 seconds on the lesson and missed both mistakes there
+       - PR 31 (`e4362d4`), 7 minutes: found nothing. It called "import Step and Polynomial" done although only `Step` is imported, and the second look rejected the branch that never runs
+       - PR 34, 3 minutes: made nothing up, but overlooked `roots[0] == roots[1]`
+     - 🔄 Fourth version: code lists each sentence of the request, each line of a text, and each branch and comment. The model must judge every one, and code asks again for those it leaves out
+     - If that is still not enough: ask each question twice and combine the findings, or a stronger model
    - Step 4: a shared agent template and one folder per project, with the instructions outside the image. A small second project shows what is really shared
    - Step 5: planning and roadmaps by an agent
    - Postponed by the user on 2027-01-01: a sandbox in the cluster where agents run code. Build it only if the logs show that waiting for GitHub takes a large share of harder tasks, or if the reviewer keeps missing mistakes that running code would catch. In mathprep PR 34, the test job took about 10 seconds of a 4.3-minute task
