@@ -107,11 +107,17 @@
        | 31 | `59a5606` | No test for the `ValueError` when b or c is 0 |
        | 33 | `02ab442` | `**0.5` in spite of "no floats"; a `try` and an "(undefined)" branch that never run |
        | 33 | `740a5a2` | `len(roots) != 2` is still there |
-       | 34 | `fb477eb` | Nothing: a correct change, to see whether it makes up findings |
+       | 34 | `fb477eb` | Only `roots[0] == roots[1]`, which can never be true. Everything else is correct, so this also shows whether it makes up findings |
      - First version (PR 62 and 63), one agent with reading tools: failed both tests on 2027-01-02, so the other five were not run
        - PR 30: "NOTHING FOUND" after 7 minutes. It only confirmed that each section of the lesson exists
        - PR 33: no verdict. It searched for the same words until it reached 60 model calls
-     - 🔄 Second version: code controls the steps, one question per model call, and a second call tries to disprove each finding
+     - Second version (PR 64 and 65): code controls the steps, one question per model call, and a second call tries to disprove each finding. Three tests on 2027-01-02:
+       - PR 30, 12 minutes: found the wrong advice for checking answers and the incomplete `Problem` type. Missed `-2^2`. Four findings were wrong, because it judged each file without knowing about the others
+       - PR 33, 12 minutes: found the floats and the quadratic that is built twice, four findings and all of them real. Missed the code that never runs, the hidden values and the comments
+       - PR 34, 6 minutes: found a real leftover that Claude had missed. `roots[0] == roots[1]` can never be true, because 4b - 4d + 1 is odd. `math-coder` should remove it in its next task
+       - 10 of 21 points in PR 33 were "not proven", because the quotes did not match exactly
+       - Nemotron 3.5 Lightning spent 348 seconds on one unusable answer. Nemotron 3 Ultra needed 79 seconds for the same question
+     - 🔄 Third version: a second look at open points, a more tolerant search for quotes, clearer questions, and the report lists rejected findings. Then run all seven tests
    - Step 4: a shared agent template and one folder per project, with the instructions outside the image. A small second project shows what is really shared
    - Step 5: planning and roadmaps by an agent
    - Postponed by the user on 2027-01-01: a sandbox in the cluster where agents run code. Build it only if the logs show that waiting for GitHub takes a large share of harder tasks, or if the reviewer keeps missing mistakes that running code would catch. In mathprep PR 34, the test job took about 10 seconds of a 4.3-minute task

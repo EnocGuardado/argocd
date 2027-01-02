@@ -34,11 +34,14 @@ class ReviewTest(unittest.IsolatedAsyncioTestCase):
         self.points = [{"point": "Write the lesson", "done": True, "path": "lessons/signs.md", "quote": "# Signs"}]
         self.findings = []
         self.real = {"real": True, "reason": "checked"}
+        self.second_look = []
         self.questions = []
 
     async def ask(self, question, material):
         self.questions.append((question, material))
-        if "single points" in question:
+        if "second look" in question:
+            answer = self.second_look
+        elif "single points" in question:
             answer = self.points
         elif "disprove" in question:
             answer = self.real
@@ -70,7 +73,9 @@ class ReviewTest(unittest.IsolatedAsyncioTestCase):
         report = await self.report()
 
         self.assertIn("VERDICT: NOTHING FOUND", report)
-        self.assertNotIn("It is 5.", report)
+        self.assertIn("FINDINGS:\nnone", report)
+        self.assertIn('DROPPED, because a second look disagreed:\n- lessons/signs.md:4 "2 + 2 = 4": It is 5. '
+                      'Second look: 2 + 2 is 4', report)
 
     async def test_drops_a_quote_that_is_made_up_or_not_part_of_the_change(self):
         self.findings = [{"quote": "3 + 3 = 5", "problem": "wrong"}, {"quote": "# Signs", "problem": "old line"}]
@@ -86,13 +91,44 @@ class ReviewTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("VERDICT: CHANGES NEEDED", report)
         self.assertIn("- NOT DONE: Show a worked example: no example", report)
 
-    async def test_does_not_believe_a_done_point_without_a_real_line(self):
+    async def test_says_when_no_line_shows_that_a_point_is_done(self):
         self.points = [{"point": "Write the lesson", "done": True, "path": "lessons/signs.md", "quote": "made up"}]
 
         report = await self.report()
 
-        self.assertIn("- not proven: Write the lesson", report)
-        self.assertNotIn("NOTHING FOUND", report)
+        self.assertIn("- unclear: Write the lesson", report)
+        self.assertIn("VERDICT: NOTHING FOUND, but 1 point is unclear", report)
+
+    async def test_looks_again_at_points_that_are_not_done_or_not_shown(self):
+        self.points.append({"point": "Explain signs", "done": False, "reason": "missing"})
+        self.points.append({"point": "Open a pull request", "done": False, "reason": "cannot see it"})
+        self.points.append({"point": "Show an example", "done": True, "path": "lessons/signs.md", "quote": "made up"})
+        self.second_look = [
+            {"number": 1, "done": True, "path": "lessons/signs.md", "quote": "2 + 2 = 4"},
+            {"number": 2, "skip": True},
+            {"number": 3, "done": False, "reason": "no example"},
+        ]
+
+        report = await self.report()
+
+        self.assertIn("- done: Write the lesson (lessons/signs.md:1)", report)
+        self.assertIn("- done: Explain signs (lessons/signs.md:4)", report)
+        self.assertNotIn("pull request:", report)
+        self.assertNotIn("Open a pull request", report)
+        self.assertIn("- NOT DONE: Show an example: no example", report)
+
+    async def test_finds_a_quote_with_other_spaces_or_more_lines(self):
+        for quote in ("-2^2  =  4", "-2^2 = 4\n2 + 2 = 4", "`-2^2 = 4`", "-2^2 = 4 ..."):
+            with self.subTest(quote):
+                self.findings = [{"quote": quote, "problem": "It is -4."}]
+
+                self.assertIn('1. lessons/signs.md:3 "-2^2 = 4": It is -4.', await self.report())
+
+    async def test_finds_a_changed_line_that_also_exists_elsewhere(self):
+        self.reviews.files["lessons/signs.md"] = "Notes: 2 + 2 = 4 is old\n2 + 2 = 4\n"
+        self.findings = [{"quote": "2 + 2 = 4", "problem": "wrong"}]
+
+        self.assertIn('1. lessons/signs.md:2 "2 + 2 = 4": wrong', await self.report())
 
     async def test_an_unusable_answer_is_never_a_good_result(self):
         for name in ("points", "findings"):
