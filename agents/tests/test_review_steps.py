@@ -247,6 +247,30 @@ class PartsTest(unittest.TestCase):
             ["Add level 3.", "Keep 1 and 2.", "Steps:", "Square it. -> x = 4", "No floats, e.g. 0.5 or b."],
             split_request(request))
 
+    def test_splits_sentences_that_ask_for_several_things(self):
+        for sentence, points in {
+            "Give Inverse an answer() method, as Evaluation has, and use it in solve() too.":
+                ["Give Inverse an answer() method, as Evaluation has", "use it in solve() too."],
+            "Write its lesson and add it to the menu.": ["Write its lesson", "add it to the menu."],
+            "One example for each level, how to check an answer, and how to type one, such as 15 or x = 4.":
+                ["One example for each level", "how to check an answer", "how to type one, such as 15 or x = 4."],
+            "Compare all steps, test each ValueError, and check 200 problems.":
+                ["Compare all steps", "test each ValueError", "check 200 problems."],
+        }.items():
+            with self.subTest(sentence):
+                self.assertEqual(points, split_request(sentence))
+
+    def test_keeps_sentences_that_ask_for_one_thing(self):
+        for sentence in (
+            "b is from -10 to 10 and not 0.",
+            "The questions, the steps and the ValueErrors must stay the same.",
+            "Following the quadratics, test that the page shows the unit, its lesson and a problem.",
+            "If it can't, remove it and keep the behavior the same.",
+            'Use the name "Rules and checks" and the slug "rules".',
+        ):
+            with self.subTest(sentence):
+                self.assertEqual([sentence], split_request(sentence))
+
 
 class TaskTest(unittest.TestCase):
     def test_reads_back_its_own_prompt(self):

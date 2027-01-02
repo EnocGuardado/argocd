@@ -121,8 +121,27 @@
        - PR 30, 14 minutes: found only that `Problem` leaves out `Inequality`, plus seven remarks that tests could check more. It spent 9 seconds on the lesson and missed both mistakes there
        - PR 31 (`e4362d4`), 7 minutes: found nothing. It called "import Step and Polynomial" done although only `Step` is imported, and the second look rejected the branch that never runs
        - PR 34, 3 minutes: made nothing up, but overlooked `roots[0] == roots[1]`
-     - 🔄 Fourth version: code lists each sentence of the request, each line of a text, and each branch and comment. The model must judge every one, and code asks again for those it leaves out
-     - If that is still not enough: ask each question twice and combine the findings, or a stronger model
+     - Fourth version (PR 68 and 69): code lists each sentence of the request, each line of a text, and each branch and comment. The model must judge every one, and code asks again for those it leaves out. All seven tests on 2027-01-02, 94 minutes, only Nemotron 3 Ultra, one run each:
+
+       | PR | Minutes | Found | Missed | Wrong or doubtful |
+       |---|---|---|---|---|
+       | 30 | 19 | `Problem` type | `-2^2`, advice for checking answers | 1 point |
+       | 31 `e4362d4` | 10 | Branch for b = 0 | `Polynomial`, check that never fails | none |
+       | 31 `59a5606` | 14 | Missing tests for `ValueError`, two needless comments | | Check for x + b = 0, use of `answer()` |
+       | 33 `02ab442` | 19 | Floats (4), "(undefined)" branch, 2 comments | `try/except`, hidden values, quadratic built twice | none |
+       | 33 `740a5a2` | 18 | `len(roots) != 2` | | `try`, `except`, check for whole numbers |
+       | 29 | 7 | none | `solve()` does not use `answer()` | 1 remark about a test |
+       | 34 | 8 | `roots[0] == roots[1]` | | none |
+
+       - 12 of 18 findings were real. Six of seven tests found at least one known mistake
+       - Weak: math in lessons, where it approved both wrong lines, and sentences that ask for two things with "and"
+     - Code now also splits sentences that ask for several things, such as "write the lesson and add it to the menu"
+     - Comparison of 75 models on 2027-01-02, run by the user: judge a lesson with two wrong lines, then code with two needless branches. One run each
+       - 39 answered the lesson question, 15 found at least one wrong line, 4 found both. No model found both needless branches
+       - 3 of 4 mistakes: Gemini Robotics ER 2 and `kilo-auto`, which picks a changing model. 2 of 4: Gemini 3.6 Flash, Nemotron 3.5 Super VL, Nemotron 3 Ultra, Aya Expanse 32B and the slow Nemotron 3.5 Lightning. Qwen 3.6 35B found both wrong lines, then hit its limit
+       - One run proves little: Command A+ answered three times and found 2, 0 and 0 wrong lines. GPT-OSS 120B found none in two runs
+       - Nothing is known about the models that failed. Mistral refused every request with 402 "Payment Required", and five Gemini models were cut off after 60 seconds (PR 70 raises that to 180)
+     - Next: deploy, repeat the comparison for the undecided models, and repeat PR 29 and 30
    - Step 4: a shared agent template and one folder per project, with the instructions outside the image. A small second project shows what is really shared
    - Step 5: planning and roadmaps by an agent
    - Postponed by the user on 2027-01-01: a sandbox in the cluster where agents run code. Build it only if the logs show that waiting for GitHub takes a large share of harder tasks, or if the reviewer keeps missing mistakes that running code would catch. In mathprep PR 34, the test job took about 10 seconds of a 4.3-minute task
