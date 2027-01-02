@@ -3,7 +3,8 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from homelab_agents.coder_task import CoderTask, DevUI, Progress, review_prompt
+from homelab_agents.coder_task import CoderTask, DevUI, Progress
+from homelab_agents.review_steps import review_prompt
 
 
 def text(delta):

@@ -20,14 +20,6 @@ STEPS_SHOWN = 15
 logger = logging.getLogger(__name__)
 
 
-def review_prompt(pull_request: int, request: str, commit: str = "") -> str:
-    """The task for the reviewer. Empty without a request, since nothing could then be compared with it."""
-    if not request.strip():
-        return ""
-    version = f"commit {commit}" if commit else "its newest commit"
-    return f"Review pull request {pull_request} at {version}. This was the complete request:\n\n{request.strip()}"
-
-
 class DevUIError(Exception):
     """DevUI refused a request or cannot be reached."""
 

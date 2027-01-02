@@ -10,7 +10,13 @@ AI agents built with [Microsoft Agent Framework](https://github.com/microsoft/ag
 
 `math-coder` can write only to `agent/*` branches, cannot change `.github/`, and cannot merge. It runs no code in the cluster: GitHub Actions runs the tests. Its token should be limited to the one repository, and a branch rule should protect `main`. When the same call fails three times in a row, the tool tells it to stop and report the problem. The same happens when five versions of its code have failed the tests, and it is told when it goes back to a version that failed before.
 
-`reviewer` has its own GitHub token, which can only read, and no tool that writes. It reads the changes and the files of one commit, and reports which points of the request are missing and which statements are wrong. It must name a line that exists for each finding, because free models make up findings. Its verdict is a hint: a person still reviews and merges.
+`reviewer` has its own GitHub token, which can only read, and no tool that writes. Free models lose their way in a long review, so code controls the steps and each model call answers one question:
+
+1. Compare the files with each point of the request.
+2. Look for mistakes in each changed file, with separate questions for texts, code and tests.
+3. Try to disprove each finding. Code drops a finding if its quoted line does not exist or is not part of the change.
+
+The verdict is `CHANGES NEEDED`, `NOTHING FOUND` or, if answers were unusable, `INCOMPLETE`. It is a hint: a person still reviews and merges.
 
 When a model's reply breaks off halfway, `math-coder` and `reviewer` drop it and repeat that one call, at most twice, and log `Reply broke off`. FreeLLMAPI switches models only before a reply starts. The text therefore appears one reply at a time, not word by word.
 
