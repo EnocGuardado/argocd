@@ -37,7 +37,7 @@ spec:
       containers:
         - name: homelab-agents
           # Tag is the commit on main that built the image.
-          image: ghcr.io/enocguardado/homelab-agents:52bc8532e695c570b20ae2680866fc7f46fbc361
+          image: ghcr.io/enocguardado/homelab-agents:1c156c02b99f22739976c41feaa3ab00f80d0702
           imagePullPolicy: IfNotPresent
           env:
             - name: PROMETHEUS_URL
@@ -60,6 +60,10 @@ spec:
             # A file, because the token is renewed while the pod runs.
             - name: GITHUB_TOKEN_FILE
               value: /var/run/secrets/github/token
+            - name: REVIEWER_MODEL
+              value: auto:coder
+            - name: REVIEWER_TOKEN_FILE
+              value: /var/run/secrets/github-read/token
           envFrom:
             - secretRef:
                 name: homelab-agents
@@ -102,6 +106,9 @@ spec:
             - name: github-token
               mountPath: /var/run/secrets/github
               readOnly: true
+            - name: github-read-token
+              mountPath: /var/run/secrets/github-read
+              readOnly: true
       volumes:
         - name: tmp
           emptyDir:
@@ -109,3 +116,6 @@ spec:
         - name: github-token
           secret:
             secretName: math-coder-github-token
+        - name: github-read-token
+          secret:
+            secretName: reviewer-github-token

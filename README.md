@@ -242,6 +242,7 @@ No static OpenBao root token is stored in Kubernetes for normal ESO authenticati
 | `homelab-agents` | `homelab-agents` | `freellmapi-openbao` | FreeLLMAPI key and web login token |
 | `math-coder-github-app` | `homelab-agents` | `freellmapi-openbao` | Private key of the `math-coder` GitHub App |
 | `math-coder-github-token` | `homelab-agents` | `GithubAccessToken` generator | GitHub token, limited to `mathprep` and renewed every 30 minutes |
+| `reviewer-github-token` | `homelab-agents` | `GithubAccessToken` generator | The same for `reviewer`, but read-only |
 | `eso-demo` | `external-secrets` | `openbao` | Integration verification |
 
 The FreeLLMAPI integration uses:
@@ -380,7 +381,7 @@ Health endpoint:
 
 ### Homelab Agents
 
-AI agents built with Microsoft Agent Framework. `homelab-watcher` checks cluster health on request. `math-coder` develops [mathprep](https://github.com/EnocGuardado/mathprep) through draft pull requests. See [agents/README.md](agents/README.md).
+AI agents built with Microsoft Agent Framework. `homelab-watcher` checks cluster health on request. `math-coder` develops [mathprep](https://github.com/EnocGuardado/mathprep) through draft pull requests, and `reviewer` checks them without write access. See [agents/README.md](agents/README.md).
 
 | Component | Configuration |
 |---|---|
