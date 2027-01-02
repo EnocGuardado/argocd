@@ -33,6 +33,8 @@ spec:
                   key: encryption_key
             - name: FREEAPI_CONFIG_PATH
               value: /etc/freellmapi/freellmapi.config.json
+            - name: PROVIDER_TIMEOUT_GOOGLE
+              value: "180000"
             - name: PROVIDER_TIMEOUT_GROQ
               value: "180000"
             - name: PROVIDER_TIMEOUT_CLOUDFLARE
