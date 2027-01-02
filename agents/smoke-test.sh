@@ -165,11 +165,12 @@ from mcp.client.streamable_http import streamable_http_client
 from homelab_agents.coder import build_coder
 from homelab_agents.coder_task import CoderTask, DevUI
 from homelab_agents.connector import build_app
+from homelab_agents.reviewer import build_reviewer
 
 DEVUI, CONNECTOR = 8081, 8082
 PASSWORD = "smoke-test-password-" * 2
 URL = f"http://127.0.0.1:{CONNECTOR}/mcp"
-branches, asked, release = [], threading.Event(), threading.Event()
+branches, reviewed, asked, release = [], [], threading.Event(), threading.Event()
 
 
 class Model(BaseHTTPRequestHandler):
@@ -185,8 +186,11 @@ class Model(BaseHTTPRequestHandler):
             branch = "agent/two"
             asked.set()
             release.wait(60)
+        name, arguments = "start_branch", {"branch": branch}
+        if "Review pull request 7" in str(messages):
+            name, arguments = "read_changes", {"pull_request": 7}
         call = {"index": 0, "id": "call_1", "type": "function",
-                "function": {"name": "start_branch", "arguments": json.dumps({"branch": branch})}}
+                "function": {"name": name, "arguments": json.dumps(arguments)}}
         done = messages[-1]["role"] == "tool"
         delta = {"content": "All done"} if done else {"tool_calls": [call]}
         chunk = {"id": "1", "object": "chat.completion.chunk", "created": 1, "model": "fake", "choices": [
@@ -216,7 +220,10 @@ threading.Thread(target=model.serve_forever, daemon=True).start()
 client = OpenAIChatCompletionClient(
     model="fake", api_key="unused", base_url=f"http://127.0.0.1:{model.server_port}/v1")
 devui = DevServer(host="127.0.0.1", port=DEVUI, mode="user", auth_token="devui-token")
-devui.register_entities([build_coder(SimpleNamespace(start_branch=branches.append), client)])
+devui.register_entities([
+    build_coder(SimpleNamespace(start_branch=branches.append), client),
+    build_reviewer(SimpleNamespace(changes=lambda number, commit: reviewed.append(number)), client),
+])
 serve(devui.get_app(), DEVUI)
 task = CoderTask(DevUI(f"http://127.0.0.1:{DEVUI}", "devui-token"))
 serve(build_app(task, PASSWORD, f"127.0.0.1:{CONNECTOR}"), CONNECTOR)
@@ -239,7 +246,7 @@ async def main():
                 return result.content[0].text
 
             tools = {tool.name for tool in (await mcp.list_tools()).tools}
-            assert tools == {"start_task", "check_task", "stop_task"}, tools
+            assert tools == {"start_task", "start_review", "check_task", "stop_task"}, tools
 
             reply = await use("start_task", prompt="Start a branch")
             assert reply.startswith("Started"), reply
@@ -247,6 +254,11 @@ async def main():
             assert report.startswith("FINISHED") and "All done" in report, report
             assert "start_branch(branch=agent/one): Done" in report, report
             assert branches == ["agent/one"], branches
+
+            reply = await use("start_review", pull_request=7, request="Add a page")
+            assert reply.startswith("Started reviewer"), reply
+            report = await use("check_task", wait_seconds=30)
+            assert report.startswith("FINISHED") and reviewed == [7], f"{reviewed}: {report}"
 
             reply = await use("start_task", prompt="Please hang")
             assert reply.startswith("Started"), reply
@@ -260,7 +272,7 @@ async def main():
     release.set()
     await asyncio.sleep(3)
     assert branches == ["agent/one"], f"the stopped task went on: {branches}"
-    print("the connector starts, checks and stops math-coder tasks")
+    print("the connector starts, checks and stops tasks and reviews")
 
 
 asyncio.run(main())
@@ -323,14 +335,15 @@ container=$(docker run -d --read-only --tmpfs /tmp -p 127.0.0.1:8080:8080 \
   -e DEVUI_AUTH_TOKEN="$token" -e PROMETHEUS_URL=http://prometheus.invalid \
   -e OPENAI_BASE_URL=http://freellmapi.invalid/v1 -e OPENAI_API_KEY=unused \
   -e OPENAI_CHAT_COMPLETION_MODEL=auto -e GITHUB_TOKEN_FILE=/tmp/unused \
-  -e CODER_REPOSITORY=example/example -e CODER_MODEL=auto "$image")
+  -e CODER_REPOSITORY=example/example -e CODER_MODEL=auto \
+  -e REVIEWER_TOKEN_FILE=/tmp/unused -e REVIEWER_MODEL=auto "$image")
 trap 'docker logs "$container"; docker rm -f "$container" >/dev/null' EXIT
 
 curl -fsS --retry 30 --retry-delay 1 --retry-all-errors "$url/health"
 status=$(curl -s -o /dev/null -w '%{http_code}' "$url/v1/entities")
 [ "$status" = 401 ] || { echo "expected 401 without a token, got $status"; exit 1; }
 entities=$(curl -fsS -H "Authorization: Bearer $token" "$url/v1/entities")
-for agent in homelab-watcher math-coder; do
+for agent in homelab-watcher math-coder reviewer; do
   grep -q "$agent" <<<"$entities" || { echo "$agent is not registered: $entities"; exit 1; }
 done
 echo "all agents registered"

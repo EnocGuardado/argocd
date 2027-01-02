@@ -1,4 +1,4 @@
-"""Run one math-coder task at a time through DevUI."""
+"""Run one task of math-coder or the reviewer at a time through DevUI."""
 
 import json
 import logging
@@ -10,13 +10,22 @@ from http.client import HTTPConnection, HTTPException
 from typing import Any
 from urllib.parse import urlsplit
 
-AGENT = "math-coder"
+CODER = "math-coder"
+REVIEWER = "reviewer"
 CONNECT_TIMEOUT = 30
 # Nothing arrives while a model thinks, and FreeLLMAPI may try several slow models for one reply.
 SILENCE_TIMEOUT = 1800
 STEPS_SHOWN = 15
 
 logger = logging.getLogger(__name__)
+
+
+def review_prompt(pull_request: int, request: str, commit: str = "") -> str:
+    """The task for the reviewer. Empty without a request, since nothing could then be compared with it."""
+    if not request.strip():
+        return ""
+    version = f"commit {commit}" if commit else "its newest commit"
+    return f"Review pull request {pull_request} at {version}. This was the complete request:\n\n{request.strip()}"
 
 
 class DevUIError(Exception):
@@ -58,13 +67,13 @@ class DevUI:
         self._address = urlsplit(url).netloc
         self._headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
-    def start(self, prompt: str) -> Run:
-        """Send the prompt to math-coder in a new chat, which also shows up in the DevUI web page."""
+    def start(self, prompt: str, name: str) -> Run:
+        """Send the prompt to an agent in a new chat, which also shows up in the DevUI web page."""
         entities = self._json("GET", "/v1/entities")["entities"]
         # The ID changes whenever the agents restart.
-        agent = next((entity["id"] for entity in entities if entity["name"] == AGENT), None)
+        agent = next((entity["id"] for entity in entities if entity["name"] == name), None)
         if agent is None:
-            raise DevUIError(f"{AGENT} is not running in DevUI")
+            raise DevUIError(f"{name} is not running in DevUI")
         chat = self._json("POST", "/v1/conversations", {"metadata": {"agent_id": agent}})["id"]
         body = {"metadata": {"entity_id": agent}, "conversation": chat, "input": prompt, "stream": True}
         connection, response = self._send("POST", "/v1/responses", body)
@@ -153,23 +162,23 @@ class CoderTask:
         self._stopping = False
         self._began = self._ended = 0.0
 
-    def start(self, prompt: str) -> str:
+    def start(self, prompt: str, agent: str = CODER) -> str:
         if not prompt.strip():
             return "Not started: the prompt is empty."
         with self._lock:
             if self._reader and self._reader.is_alive():
                 return "Not started: a task is still running. Check it or stop it first."
             try:
-                run = self._devui.start(prompt)
+                run = self._devui.start(prompt, agent)
             except DevUIError as error:
                 return f"Not started: {error}"
-            logger.info("Started %s with this prompt: %s", run.id, prompt)
+            logger.info("Started %s as %s with this prompt: %s", agent, run.id, prompt)
             self._run, self._progress = run, Progress()
             self._state, self._stopping = "RUNNING", False
             self._began = time.monotonic()
             self._reader = threading.Thread(target=self._read, args=(run, self._progress), daemon=True)
             self._reader.start()
-        return f"Started {AGENT}. A task often takes 10 to 60 minutes."
+        return f"Started {agent}. A task often takes 10 to 60 minutes."
 
     def check(self, wait: float = 0) -> str:
         """Describe the newest task, after waiting up to `wait` seconds for it to end."""

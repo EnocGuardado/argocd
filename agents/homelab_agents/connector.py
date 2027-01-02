@@ -1,4 +1,4 @@
-"""Let an MCP client start, check and stop math-coder tasks, and nothing else in DevUI."""
+"""Let an MCP client run math-coder and the reviewer, and nothing else in DevUI."""
 
 import asyncio
 import logging
@@ -12,7 +12,7 @@ from pydantic import Field
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from .coder_task import CoderTask, DevUI
+from .coder_task import REVIEWER, CoderTask, DevUI, review_prompt
 from .password import RequirePassword
 
 MAX_WAIT = 50  # seconds; stays below common client and proxy timeouts
@@ -28,15 +28,24 @@ def build_app(task: CoderTask, password: str, host: str) -> Any:
         return await asyncio.to_thread(task.start, prompt)
 
     @server.tool()
+    async def start_review(
+        pull_request: Annotated[int, Field(ge=1, description="Number of the pull request.")],
+        request: Annotated[str, Field(description="The complete request that the pull request should fulfil.")],
+        commit: Annotated[str, Field(pattern="^([0-9a-f]{40})?$", description="Review an earlier version.")] = "",
+    ) -> str:
+        """Let the read-only reviewer compare a pull request with its request. Uses the same single task slot."""
+        return await asyncio.to_thread(task.start, review_prompt(pull_request, request, commit), REVIEWER)
+
+    @server.tool()
     async def check_task(
         wait_seconds: Annotated[int, Field(ge=0, le=MAX_WAIT, description="Wait this long for the task to end.")] = 0,
     ) -> str:
-        """Show the state, the last tool calls and the reply of the newest math-coder task."""
+        """Show the state, the last tool calls and the reply of the newest task or review."""
         return await asyncio.to_thread(task.check, wait_seconds)
 
     @server.tool()
     async def stop_task() -> str:
-        """Stop the running math-coder task. Commits that it already made stay on its branch."""
+        """Stop the running task or review. Commits that were already made stay on their branch."""
         return await asyncio.to_thread(task.stop)
 
     @server.custom_route("/health", methods=["GET"])

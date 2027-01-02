@@ -6,12 +6,15 @@ AI agents built with [Microsoft Agent Framework](https://github.com/microsoft/ag
 |---|---|---|
 | `homelab-watcher` | Checks nodes, pods, restarts, reboots, disks, memory and alerts, and explains problems | Prometheus queries only |
 | `math-coder` | Develops [mathprep](https://github.com/EnocGuardado/mathprep) through draft pull requests | One GitHub repository |
+| `reviewer` | Compares a `mathprep` pull request with its request | The same repository, read-only |
 
 `math-coder` can write only to `agent/*` branches, cannot change `.github/`, and cannot merge. It runs no code in the cluster: GitHub Actions runs the tests. Its token should be limited to the one repository, and a branch rule should protect `main`. When the same call fails three times in a row, the tool tells it to stop and report the problem. The same happens when five versions of its code have failed the tests, and it is told when it goes back to a version that failed before.
 
-When a model's reply breaks off halfway, `math-coder` drops it and repeats that one call, at most twice, and logs `Reply broke off`. FreeLLMAPI switches models only before a reply starts. The text therefore appears one reply at a time, not word by word.
+`reviewer` has its own GitHub token, which can only read, and no tool that writes. It reads the changes and the files of one commit, and reports which points of the request are missing and which statements are wrong. It must name a line that exists for each finding, because free models make up findings. Its verdict is a hint: a person still reviews and merges.
 
-Each model call of `math-coder` is logged as one `model_call` line: the provider and model that FreeLLMAPI chose, the models that failed before it, the seconds and the tokens. A `check_tests` line says how long the agent waited for GitHub Actions. Neither contains any text of the chat.
+When a model's reply breaks off halfway, `math-coder` and `reviewer` drop it and repeat that one call, at most twice, and log `Reply broke off`. FreeLLMAPI switches models only before a reply starts. The text therefore appears one reply at a time, not word by word.
+
+Each model call of `math-coder` and `reviewer` is logged as one `model_call` line: the provider and model that FreeLLMAPI chose, the models that failed before it, the seconds and the tokens. A `check_tests` line says how long the agent waited for GitHub Actions. Neither contains any text of the chat.
 
 ```text
 model_call chat=3f2a9c01d4e5b677 result=ok model=groq/openai/gpt-oss-120b seconds=12.3 tokens_in=5200 tokens_out=340
@@ -24,15 +27,16 @@ Metric names, pod names and node names are sent to whichever provider FreeLLMAPI
 
 ## Connector
 
-`homelab_agents/connector.py` is an MCP server that lets Claude give `math-coder` a task. It runs as its own Deployment from the same image, and has three tools:
+`homelab_agents/connector.py` is an MCP server that lets Claude give `math-coder` a task and `reviewer` a pull request. It runs as its own Deployment from the same image, and has four tools:
 
 | Tool | What it does |
 |---|---|
 | `start_task` | Sends a prompt to `math-coder` in a new chat, which you can also open in DevUI |
+| `start_review` | Sends a pull request number and the original request to `reviewer`. Can review an earlier commit |
 | `check_task` | Shows the state, the last tool calls and the reply |
-| `stop_task` | Stops the task. Commits already made stay on the branch |
+| `stop_task` | Stops the task or review. Commits already made stay on the branch |
 
-It runs one task at a time and cannot reach the other agents. It keeps the DevUI token to itself: clients log in with a separate password. Every prompt is written to its log. A restart of the connector stops the running task, and a chat you start in DevUI yourself does not count as its task.
+It runs one task or review at a time and cannot reach `homelab-watcher`. It keeps the DevUI token to itself: clients log in with a separate password. Every prompt is written to its log. A restart of the connector stops the running task, and a chat you start in DevUI yourself does not count as its task.
 
 ## Configuration
 
@@ -44,8 +48,10 @@ It runs one task at a time and cannot reach the other agents. It keeps the DevUI
 | `OPENAI_CHAT_COMPLETION_MODEL` | Model or routing strategy, for example `auto` |
 | `DEVUI_AUTH_TOKEN` | Login token for the web page |
 | `GITHUB_TOKEN_FILE` | Optional. File with the GitHub token, read again for every request. Enables `math-coder` |
-| `CODER_REPOSITORY` | Repository for `math-coder`, as `owner/name` |
+| `CODER_REPOSITORY` | Repository for `math-coder` and `reviewer`, as `owner/name` |
 | `CODER_MODEL` | Model for `math-coder`, for example `auto:smart` |
+| `REVIEWER_TOKEN_FILE` | Optional. File with a GitHub token that can only read. Enables `reviewer` |
+| `REVIEWER_MODEL` | Model for `reviewer` |
 
 The connector starts with `python -m homelab_agents.connector` and uses:
 

@@ -1,15 +1,13 @@
 """An agent that develops one GitHub repository through draft pull requests."""
 
-import asyncio
-from collections.abc import Callable
 from typing import Annotated
 
 from agent_framework import Agent, tool
 from agent_framework.openai import OpenAIChatCompletionClient
 
 from .broken_replies import RetryBrokenReplies
-from .github import GitHubError, Repository
-from .repeats import FAILED, FailedAttempts, RepeatedFailures
+from .github import Repository
+from .repeats import FailedAttempts, RepeatedFailures
 from .waiting import wait_for_result
 
 MAX_FILE = 30_000  # characters; free models have small context windows
@@ -53,17 +51,8 @@ Rules:
 
 
 def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> Agent:
-    failures = RepeatedFailures()
+    attempt = RepeatedFailures().attempt
     attempts = FailedAttempts()
-
-    async def attempt(action: Callable[..., object], *args: str | int | None) -> str:
-        try:
-            result = await asyncio.to_thread(action, *args)
-        except (GitHubError, OSError, ValueError) as error:
-            reply = f"{FAILED}{error}"
-        else:
-            reply = "Done" if result is None else str(result)
-        return failures.check((action, args), reply)
 
     def list_paths(branch: str) -> str:
         return "\n".join(repository.list_files(branch))
