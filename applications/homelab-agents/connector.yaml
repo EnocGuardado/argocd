@@ -64,7 +64,7 @@ spec:
       containers:
         - name: coder-connector
           # Tag is the commit on main that built the image.
-          image: ghcr.io/enocguardado/homelab-agents:7c76313fc5864e3e8a7ae50c2c25066ce68690b1
+          image: ghcr.io/enocguardado/homelab-agents:422e46b62a98698cab3185e14f2571f4ee7ad936
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "homelab_agents.connector"]
           env:
