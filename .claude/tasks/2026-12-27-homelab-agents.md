@@ -91,9 +91,23 @@
    - 🔄 Step 1: a GitHub App for `math-coder`, so that the user can approve its pull requests. Code: read the token from a file for every request. Manifests: External Secrets creates a new token every 30 minutes from the key in OpenBao. Then the old personal token is revoked
      - ✅ PR 58: the agent reads its token from a file. The App `math-coder-enocguardado` exists, and its key is in OpenBao
      - ✅ PR 59 and mathprep PR 34: the App opened the pull request, image and preview worked, and the user approved it without a bypass
-     - Next: see the first token renewal, then the user revokes the personal token and deletes `github_token` from OpenBao
+     - ✅ The token renewed itself on 2027-01-02 at 00:06 UTC
+     - Next: the user revokes the personal token and deletes `github_token` from OpenBao
    - 🔄 Step 2: `check_tests` waits for the result itself, each call logs the routed model, its tokens and its time, and an open pull request keeps its title. Once it is deployed, collect these numbers from a few tasks
-   - Step 3: a reviewer agent with read-only access, tested on the mistakes that Claude found in mathprep PR 29 to 33. Claude keeps reviewing until it catches enough
+     - ✅ PR 60 and 61. After each larger task, check the log for models that are slow or fail. GLM 5.3 Flash is off in `coder` since 2027-01-02: 35 seconds per call, two aborted after three minutes
+   - 🔄 Step 3: a reviewer agent with read-only access, tested on the mistakes that Claude found in mathprep PR 29 to 33. Claude keeps reviewing until it catches enough
+     - It must quote a real line for each finding. Its token comes from the same GitHub App, but can only read
+     - Test cases, each at the commit before the fix. The reviewer gets the original request, never the known mistakes:
+
+       | PR | Commit | Should find |
+       |---|---|---|
+       | 29 | `95c0eb0` | `solve()` does not use `Inverse.answer()` |
+       | 30 | `3ee34a0` | The lesson states `f(-2) = -2^2 = -4` as true, and checks levels 1 and 2 by putting the answer back |
+       | 31 | `e4362d4` | `Polynomial` is not used for the denominator; a step with an empty instruction |
+       | 31 | `59a5606` | No test for the `ValueError` when b or c is 0 |
+       | 33 | `02ab442` | `**0.5` in spite of "no floats"; a `try` and an "(undefined)" branch that never run |
+       | 33 | `740a5a2` | `len(roots) != 2` is still there |
+       | 34 | `fb477eb` | Nothing: a correct change, to see whether it makes up findings |
    - Step 4: a shared agent template and one folder per project, with the instructions outside the image. A small second project shows what is really shared
    - Step 5: planning and roadmaps by an agent
    - Postponed by the user on 2027-01-01: a sandbox in the cluster where agents run code. Build it only if the logs show that waiting for GitHub takes a large share of harder tasks, or if the reviewer keeps missing mistakes that running code would catch. In mathprep PR 34, the test job took about 10 seconds of a 4.3-minute task

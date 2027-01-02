@@ -12,10 +12,12 @@ from agent_framework.openai import OpenAIChatCompletionClient
 
 from .broken_replies import logged_client
 from .coder import build_coder
-from .github import Repository, http_api
+from .github import Api, Repository, http_api
 from .health import health_report
 from .metrics import metrics_table
 from .prometheus import Prometheus
+from .reviewer import build_reviewer
+from .reviews import Reviews
 from .tracing import configure_tracing
 
 INSTRUCTIONS = """\
@@ -52,6 +54,10 @@ def build_watcher(prometheus: Prometheus, client: OpenAIChatCompletionClient) ->
     )
 
 
+def github_api(token_file: str) -> Api:
+    return http_api(lambda: Path(token_file).read_text().strip())
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
     configure_tracing()
@@ -60,9 +66,11 @@ def main() -> None:
     # The clients read OPENAI_BASE_URL and OPENAI_API_KEY; the first also reads OPENAI_CHAT_COMPLETION_MODEL.
     agents = [build_watcher(Prometheus(os.environ["PROMETHEUS_URL"]), OpenAIChatCompletionClient())]
     if token_file := os.environ.get("GITHUB_TOKEN_FILE"):
-        github = http_api(lambda: Path(token_file).read_text().strip())
-        repository = Repository(os.environ["CODER_REPOSITORY"], github)
+        repository = Repository(os.environ["CODER_REPOSITORY"], github_api(token_file))
         agents.append(build_coder(repository, logged_client(os.environ["CODER_MODEL"])))
+    if token_file := os.environ.get("REVIEWER_TOKEN_FILE"):
+        reviews = Reviews(os.environ["CODER_REPOSITORY"], github_api(token_file))
+        agents.append(build_reviewer(reviews, logged_client(os.environ["REVIEWER_MODEL"])))
     # Binding beyond localhost makes DevUI require DEVUI_AUTH_TOKEN.
     serve(entities=agents, host="0.0.0.0", port=8080, mode="user")
 

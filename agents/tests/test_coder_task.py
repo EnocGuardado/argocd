@@ -3,7 +3,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from homelab_agents.coder_task import CoderTask, DevUI, Progress
+from homelab_agents.coder_task import CoderTask, DevUI, Progress, review_prompt
 
 
 def text(delta):
@@ -147,6 +147,23 @@ class CoderTaskTest(unittest.TestCase):
         self.assertEqual("Add a unit", run[2]["input"])
         self.assertEqual("coder_7", run[2]["metadata"]["entity_id"])
         self.assertEqual("conv_1", run[2]["conversation"])
+
+    def test_sends_a_review_to_the_reviewer(self):
+        self.server.coder.append({"id": "reviewer_3", "name": "reviewer"})
+
+        self.assertIn("Started reviewer", self.task.start(review_prompt(7, "Add a unit", "c" * 40), "reviewer"))
+
+        self.task.check(10)
+        run = self.server.seen[1][2]
+        self.assertEqual("reviewer_3", run["metadata"]["entity_id"])
+        self.assertIn(f"pull request 7 at commit {'c' * 40}", run["input"])
+        self.assertTrue(run["input"].endswith("Add a unit"))
+
+    def test_reviews_the_newest_commit_unless_told_otherwise(self):
+        self.assertIn("pull request 7 at its newest commit", review_prompt(7, "Add a unit"))
+
+    def test_refuses_a_review_without_the_request(self):
+        self.assertEqual("", review_prompt(7, "  "))
 
     def test_reports_a_finished_task(self):
         self.server.events = [*call("1", "list_files", {"branch": "main"}), result("1", "a.py"), text("Bye"), COMPLETED]

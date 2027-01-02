@@ -1,6 +1,9 @@
 """Notice when an agent is stuck: the same failing call, or tests that keep failing."""
 
-from collections.abc import Hashable
+import asyncio
+from collections.abc import Callable, Hashable
+
+from .github import GitHubError
 
 FAILED = "Failed: "  # how a tool reply reports an error
 LIMIT = 3
@@ -27,6 +30,17 @@ class RepeatedFailures:
             f"{reply}\nSTOP: this exact call has failed {self._count} times in a row. Do not make it again. "
             "Call no more tools. Tell the user what failed and what is already done."
         )
+
+
+    async def attempt(self, action: Callable[..., object], *args: str | int | None) -> str:
+        """Run the work of a tool and return its reply. An error becomes a reply that the model can act on."""
+        try:
+            result = await asyncio.to_thread(action, *args)
+        except (GitHubError, OSError, ValueError) as error:
+            reply = f"{FAILED}{error}"
+        else:
+            reply = "Done" if result is None else str(result)
+        return self.check((action, args), reply)
 
 
 class FailedAttempts:
