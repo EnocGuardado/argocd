@@ -31,6 +31,12 @@ MAX_TEST_FINDINGS = 2  # a model always finds something more that a test could c
 LINES_PER_CALL = 20
 BRANCH_OR_COMMENT = re.compile(r"\s*(if|elif|else|try|except|finally|while|case)\b|\s*#|.*\s# ")
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
+# A new thing to do starts with one of these words. Commas separate them only in a list that ends with "and".
+ACTION = (r"(?:how to|add|check|compare|create|delete|fix|give|import|keep|let|make|move|remove|rename|replace|show|take"
+          r"|test|update|use|work out|write)\b")
+AND_ACTION = re.compile(rf",?\s+and\s+(?={ACTION})")
+NEXT_ACTION = re.compile(rf",(?:\s+and)?\s+(?={ACTION})|\s+and\s+(?={ACTION})")
+CONDITION = re.compile(r"(?:If|When|Unless|Before|After|Following)\b")
 BULLET = re.compile(r"^\s*(?:[-*]|\d+\.)\s+")
 
 MATERIAL = """\
@@ -42,8 +48,8 @@ You see only one of the changed files. Other files may hold the rest of the work
 missing from the whole change; another reviewer compares the REQUEST with all files.
 """
 POINTS = MATERIAL + """\
-The author often forgets single points and reports them as done. POINTS lists every sentence of the REQUEST. For each
-number, look for the line in the FILES that does it:
+The author often forgets single points and reports them as done. POINTS lists every sentence of the REQUEST,
+in parts if it asks for several things. For each number, look for the line in the FILES that does it:
 [{"number": 1, "done": true, "path": "...", "quote": "one line copied exactly from that file"},
  {"number": 2, "done": false, "reason": "what is missing, or which line breaks it"},
  {"number": 3, "skip": true}]
@@ -131,9 +137,16 @@ def parse_task(prompt: str) -> tuple[int, str, str] | None:
 
 
 def split_request(request: str) -> list[str]:
-    """Return the single sentences, so that a model cannot lump several points together."""
+    """Return the single things asked for, so that a model cannot lump several points together."""
     lines = [BULLET.sub("", line, count=1).strip() for line in request.split("\n")]
-    return [sentence for line in lines if line for sentence in SENTENCE_END.split(line)]
+    return [point for line in lines if line for sentence in SENTENCE_END.split(line) for point in _actions(sentence)]
+
+
+def _actions(sentence: str) -> list[str]:
+    """Split "do this and do that". A condition counts for everything after it, so such a sentence stays whole."""
+    if CONDITION.match(sentence) or not AND_ACTION.search(sentence):
+        return [sentence]
+    return NEXT_ACTION.split(sentence)
 
 
 def _parse(answer: str, kind: type) -> Any:
