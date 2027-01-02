@@ -90,11 +90,16 @@
    - Fixed rules: only the user merges, and only the user approves changes to agent instructions. Roadmaps and decisions live in Git. Models always come through FreeLLMAPI's routing, never one pinned model
    - 🔄 Step 1: a GitHub App for `math-coder`, so that the user can approve its pull requests. Code: read the token from a file for every request. Manifests: External Secrets creates a new token every 30 minutes from the key in OpenBao. Then the old personal token is revoked
      - ✅ PR 58: the agent reads its token from a file. The App `math-coder-enocguardado` exists, and its key is in OpenBao
-     - Next: sync `production-root`, then `homelab-agents`. Test with a small pull request by `math-coder`: App as author, preview and image work, the user can approve. Then remove `github_token` from OpenBao
-   - Step 2: `check_tests` waits for the result itself, each call logs the routed model and its tokens, and a review round cannot overwrite the title of a pull request
+     - ✅ PR 59 and mathprep PR 34: the App opened the pull request, image and preview worked, and the user approved it without a bypass
+     - Next: see the first token renewal, then the user revokes the personal token and deletes `github_token` from OpenBao
+   - 🔄 Step 2: `check_tests` waits for the result itself, each call logs the routed model, its tokens and its time, and an open pull request keeps its title. Once it is deployed, collect these numbers from a few tasks
    - Step 3: a reviewer agent with read-only access, tested on the mistakes that Claude found in mathprep PR 29 to 33. Claude keeps reviewing until it catches enough
    - Step 4: a shared agent template and one folder per project, with the instructions outside the image. A small second project shows what is really shared
    - Step 5: planning and roadmaps by an agent
+   - Postponed by the user on 2027-01-01: a sandbox in the cluster where agents run code. Build it only if the logs show that waiting for GitHub takes a large share of harder tasks, or if the reviewer keeps missing mistakes that running code would catch. In mathprep PR 34, the test job took about 10 seconds of a 4.3-minute task
+     - Design: a small runner service under gVisor. No secrets, no Kubernetes access, no outgoing network, and limits on time, CPU, memory, processes and disk. Its results are only hints; GitHub Actions and the user still decide
+     - Only on `hp-worker-02` or `03`, because `hp-worker-01` holds Prometheus, the agents and the OpenBao snapshots
+     - gVisor is installed on the node by an Ansible playbook that the user runs. No privileged DaemonSet: whoever controls it controls the node
 
 ## Gotchas
 - `math-coder` cannot run code, so every try costs a GitHub Actions run of one to two minutes. Regular expressions and refactoring take it the most tries.

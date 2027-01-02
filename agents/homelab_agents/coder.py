@@ -10,6 +10,7 @@ from agent_framework.openai import OpenAIChatCompletionClient
 from .broken_replies import RetryBrokenReplies
 from .github import GitHubError, Repository
 from .repeats import FAILED, FailedAttempts, RepeatedFailures
+from .waiting import wait_for_result
 
 MAX_FILE = 30_000  # characters; free models have small context windows
 MAX_ROUNDS = 100  # model calls per message; the framework default of 40 cut a feature short
@@ -111,18 +112,17 @@ def build_coder(repository: Repository, client: OpenAIChatCompletionClient) -> A
     @tool(approval_mode="never_require")
     async def open_pull_request(
         branch: str,
-        title: Annotated[str, "What the whole branch changes against main, not only your last commits."],
+        title: Annotated[str, "What the whole branch will change. It cannot be changed later."],
         description: Annotated[str, "All changes of the branch against main. Leave out review rounds."],
     ) -> str:
         """Open a draft pull request against main and return its link. Later commits appear in it by themselves.
-        If it is already open, this replaces its title and description."""
+        If it is already open, this replaces its description."""
         return await attempt(repository.open_pull_request, branch, title, description)
 
     @tool(approval_mode="never_require")
     async def check_tests(branch: str) -> str:
-        """Wait 30 seconds, then get the test results for the newest commit on a branch."""
-        await asyncio.sleep(30)
-        return await attempt(results, branch)
+        """Wait until the checks of the newest commit on a branch have finished, then get their results."""
+        return await wait_for_result(lambda: attempt(results, branch))
 
     client.function_invocation_configuration["max_iterations"] = MAX_ROUNDS
     # Without this, a call with a missing argument only gets "Argument parsing failed", not which one.

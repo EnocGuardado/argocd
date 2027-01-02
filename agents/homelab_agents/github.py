@@ -14,6 +14,8 @@ Api = Callable[..., Any]  # (method, path, body=None) -> decoded response
 
 OWN_BRANCH = re.compile(r"agent/[a-z0-9][a-z0-9-]*")
 LOG_TAIL = 4000  # characters
+NO_RESULTS = "NO RESULTS: no workflow has started for the newest commit."
+RUNNING = "RUNNING: check again shortly."
 TOO_LONG = timedelta(minutes=4)  # a normal run takes about one
 # Free models forget points of a long request, and then report them as done. This comes at the moment they would finish.
 COMPARE = (
@@ -141,7 +143,10 @@ class Repository:
         self._api("POST", f"{self._root}/git/refs", {"ref": f"refs/heads/{branch}", "sha": self._head("main")})
 
     def open_pull_request(self, branch: str, title: str, body: str) -> str:
-        """Open a draft for a person to review, or update the text of the open one. Nothing here can merge it."""
+        """Open a draft for a person to review, or update the description of the open one.
+
+        Its title stays, because models tend to rename it after their last small fix. Nothing here can merge it.
+        """
         _check_writable(branch)
         pull = {"head": branch, "base": "main", "title": title, "body": body, "draft": True}
         try:
@@ -152,8 +157,11 @@ class Repository:
             existing = self._api("GET", f"{self._root}/pulls?{query}") if error.status == 422 else []
             if not existing:
                 raise
-            self._api("PATCH", f"{self._root}/pulls/{existing[0]['number']}", {"title": title, "body": body})
-            return f"Updated the title and description of {existing[0]['html_url']}"
+            self._api("PATCH", f"{self._root}/pulls/{existing[0]['number']}", {"body": body})
+            return (
+                f"Updated the description of {existing[0]['html_url']}. "
+                f'Its title stays "{existing[0]["title"]}"; only the user can change it.'
+            )
 
     def _untested(self, branch: str) -> str:
         """A warning when the branch changes code but no test, since old tests say nothing about new code."""
@@ -171,7 +179,7 @@ class Repository:
         """Summarise GitHub Actions for the newest commit, with the end of each failed log."""
         runs = self._api("GET", f"{self._root}/actions/runs?head_sha={self._head(branch)}")["workflow_runs"]
         if not runs:
-            return "NO RESULTS: no workflow has started for the newest commit."
+            return NO_RESULTS
         if any(run["status"] != "completed" for run in runs):
             # A run that waits for a machine is "queued", which says nothing about the code.
             started = [run.get("run_started_at") for run in runs if run["status"] == "in_progress"]
@@ -180,7 +188,7 @@ class Repository:
                     f"RUNNING for more than {TOO_LONG.seconds // 60} minutes, which is far too long. The code or a test "
                     "probably never ends. Look for a loop that cannot finish, fix it and check again."
                 )
-            return "RUNNING: check again shortly."
+            return RUNNING
         failed = [run for run in runs if run["conclusion"] != "success"]
         if not failed:
             return f"PASSED{self._untested(branch)}{COMPARE}"

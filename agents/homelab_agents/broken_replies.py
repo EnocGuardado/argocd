@@ -3,13 +3,22 @@
 import asyncio
 import hashlib
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from typing import Any
 
 from agent_framework import ChatContext, ChatMiddleware, ChatResponse, ChatResponseUpdate, Message, ResponseStream
-from openai import APIConnectionError
+from agent_framework.openai import OpenAIChatCompletionClient
+from openai import APIConnectionError, AsyncOpenAI, DefaultAsyncHttpxClient
 
+from .model_calls import ModelCall, note_response
 from .retries import complete_reply
 
 WAIT = 5  # seconds before asking again
+
+
+def logged_client(model: str, **options: Any) -> OpenAIChatCompletionClient:
+    """A client whose calls appear in the log with the model that FreeLLMAPI chose."""
+    http = DefaultAsyncHttpxClient(event_hooks={"response": [note_response]})
+    return OpenAIChatCompletionClient(model=model, async_client=AsyncOpenAI(http_client=http, **options))
 
 
 def broke_off(error: Exception, started: bool) -> bool:
@@ -45,10 +54,20 @@ class RetryBrokenReplies(ChatMiddleware):
 
         async def attempt() -> AsyncIterator[ChatResponseUpdate]:
             nonlocal reply
-            stream, reply = reply or await call(), None
-            async with stream:
-                async for update in stream:
-                    yield update
+            record, problem = ModelCall(chat), None
+            try:
+                stream, reply = reply or await call(), None
+                async with stream:
+                    async for update in stream:
+                        for content in update.contents:
+                            if content.type == "usage":
+                                record.usage = content.usage_details
+                        yield update
+            except BaseException as error:  # also a stopped task
+                problem = error
+                raise
+            finally:
+                record.end(problem)
 
         async def wait() -> None:
             self._breaks[chat] = self._breaks.get(chat, 0) + 1

@@ -11,6 +11,13 @@ AI agents built with [Microsoft Agent Framework](https://github.com/microsoft/ag
 
 When a model's reply breaks off halfway, `math-coder` drops it and repeats that one call, at most twice, and logs `Reply broke off`. FreeLLMAPI switches models only before a reply starts. The text therefore appears one reply at a time, not word by word.
 
+Each model call of `math-coder` is logged as one `model_call` line: the provider and model that FreeLLMAPI chose, the models that failed before it, the seconds and the tokens. A `check_tests` line says how long the agent waited for GitHub Actions. Neither contains any text of the chat.
+
+```text
+model_call chat=3f2a9c01d4e5b677 result=ok model=groq/openai/gpt-oss-120b seconds=12.3 tokens_in=5200 tokens_out=340
+check_tests result=PASSED waited=40s
+```
+
 The health checks are fixed queries in `homelab_agents/health.py`. The model explains the results; it does not decide them. A check that cannot run reports `UNKNOWN`, never `OK`.
 
 Metric names, pod names and node names are sent to whichever provider FreeLLMAPI selects. Do not give an agent logs or Secrets without considering that.
