@@ -188,6 +188,14 @@ class ReviewTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertIn('1. app.py:2 "x = 1": wrong', await self.report())
 
+    async def test_finds_the_line_in_the_named_function(self):
+        self.change("app.py", "def one():\n    return 1\n\n\nasync def one_more():\n    return 1\n")
+        for name, line in {"one": 2, "one_more": 6, "one_more()": 6, "made_up": 2, None: 2}.items():
+            with self.subTest(name):
+                self.findings = [{"quote": "return 1", "in": name, "problem": "wrong"}]
+
+                self.assertIn(f'1. app.py:{line} "return 1": wrong', await self.report())
+
     async def test_an_unusable_answer_is_never_a_good_result(self):
         for name in ("points", "findings"):
             with self.subTest(name):

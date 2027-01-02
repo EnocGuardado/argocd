@@ -91,7 +91,8 @@ FILE passed its tests and the linter. Find what they cannot see. Go through it f
 - Is a value hidden from the reader, or a rule of the language worked around?
 - Does a line break a limit in the REQUEST?
 Do not report style or "could be improved". Another reviewer judges the branches and comments.
-[{"quote": "one line copied exactly from FILE", "problem": "what is wrong, and why it is certain"}]
+[{"in": "name of the function or test with the line", "quote": "one line copied exactly from FILE",
+  "problem": "what is wrong, and why it is certain"}]
 An empty list [] is a good answer when everything is right.
 """
 TESTS = MATERIAL + ONE_FILE + """\
@@ -99,7 +100,8 @@ FILE contains tests that all pass. For each test, imagine that the feature it na
 - Tests that would still pass, for example because they compare the code with itself or check almost nothing.
 - Lines that break a limit in the REQUEST.
 Report at most two problems, the worst first. That a test could check even more is not a problem.
-[{"quote": "one line copied exactly from FILE", "problem": "which real mistake it would not notice"}]
+[{"in": "name of the function or test with the line", "quote": "one line copied exactly from FILE",
+  "problem": "which real mistake it would not notice"}]
 An empty list [] is a good answer when everything is right.
 """
 CHECK = MATERIAL + """\
@@ -177,12 +179,20 @@ def _lines(text: str, quote: object) -> list[int]:
     return [number for number, line in enumerate(text.split("\n"), 1) if wanted in " ".join(line.split())]
 
 
+def _start_of(content: list[str], name: object) -> int:
+    """Return the line where a function starts, or 0. The same line often stands in several functions."""
+    start = re.compile(rf"(?:async )?def {re.escape(str(name or '').strip('`() '))}\(")
+    return next((number for number, line in enumerate(content, 1) if start.match(line)), 0)
+
+
 def _findings(change: Change, text: str, answers: list[dict[str, Any]]) -> list[Finding]:
     """Keep answers that quote a real line of the change."""
     found = {}
     content = [line.strip() for line in text.split("\n")]
     for answer in answers:
-        line = next((line for line in _lines(text, answer.get("quote")) if content[line - 1] in change.new_lines), 0)
+        lines = [line for line in _lines(text, answer.get("quote")) if content[line - 1] in change.new_lines]
+        start = _start_of(content, answer.get("in"))
+        line = next((line for line in lines if line >= start), lines[0] if lines else 0)
         if line:
             problem = str(answer.get("problem", "")).strip()
             found.setdefault(line, Finding(change.path, line, content[line - 1], problem))
